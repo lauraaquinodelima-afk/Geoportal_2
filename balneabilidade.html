@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Balneabilidade Recife | Praia Segura PE</title>
+  
+  <!-- Fontes Google (Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="lib/leaflet.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: #e5e7eb;
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 14px 14px 14px;
+      overflow-x: hidden;
+    }
+
+    /* Barra Superior de Alternância Rápida para o Geoportal */
+    .top-quick-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px 6px 6px;
+      font-size: 11.5px;
+    }
+
+    .system-title-tag {
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-switch-geoportal {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      background: #ffffff;
+      color: #0284c7;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .btn-switch-geoportal:hover {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+
+    /* ======================================================================
+       CABEÇALHO SUPERIOR (LOGOS + BOTÕES VERDES)
+       ====================================================================== */
+    .dash-top-header {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      margin-bottom: 8px;
+    }
+
+    .dash-header-logos {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .dash-logos-img {
+      height: 48px;
+      object-fit: contain;
+    }
+
+    .dash-header-top-buttons {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-top-green {
+      background: #15803d; /* Verde institucional das imagens */
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 22px;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: all 0.15s ease;
+      text-transform: uppercase;
+      text-align: center;
+      min-width: 145px;
+    }
+
+    .btn-top-green:hover {
+      background: #166534;
+      transform: translateY(-1px);
+    }
+
+    .btn-top-green.active {
+      background: #14532d;
+      outline: 2px solid #ef4444;
+    }
+
+    /* ======================================================================
+       SEGUNDA FAIXA: SUB-NAV (AZUL) + BUSCA + DROPDOWNS
+       ====================================================================== */
+    .dash-subnav-row {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+
+    .dash-status-buttons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-dash-status {
+      background: #1d68a4; /* Azul das abas das imagens */
+      color: #ffffff;
+      border: 2px solid transparent;
+      border-radius: 5px;
+      padding: 8px 16px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-transform: uppercase;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      white-space: nowrap;
+    }
+
+    .btn-dash-status:hover {
+      background: #165688;
+    }
+
+    .btn-dash-status.active {
+      background: #18527e;
+      border-color: #dc2626; /* Contorno vermelho de seleção ativo */
+      box-shadow: 0 0 0 1px #dc2626;
+    }
+
+    .dash-filter-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .search-box-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-box-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .search-input-field {
+      display: flex;
+      align-items: center;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 4px 8px;
+      background: #ffffff;
+      width: 170px;
+    }
+
+    .search-input-field input {
+      border: none;
+      outline: none;
+      font-size: 11px;
+      width: 100%;
+      margin-left: 5px;
+      color: #1e293b;
+    }
+
+    .dropdown-filter-item {
+      display: flex;
+      flex-direction: column;
+      font-size: 10px;
+      color: #475569;
+    }
+
+    .dropdown-filter-item .dropdown-title {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 2px;
+    }
+
+    .dropdown-filter-item select {
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 11px;
+      color: #334155;
+      background: #ffffff;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* ======================================================================
+       CORPO PRINCIPAL (3 COLUNAS: ESQUERDA, CENTRO DINÂMICO, DIREITA)
+       ====================================================================== */
+    .dash-main-grid {
+      display: flex;
+      gap: 12px;
+      flex: 1;
+      min-height: calc(100vh - 165px);
+      align-items: stretch;
+    }
+
+    /* ----------------------------------------------------------------------
+       COLUNA ESQUERDA: RECIFE + PONTOS + PIZZA
+       ---------------------------------------------------------------------- */
+    .dash-left-column {
+      width: 200px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-left-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+
+    .btn-recife-badge-full {
+      background: #ffffff;
+      border: 1.5px solid #00a884;
+      color: #00a884;
+      border-radius: 6px;
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.15s ease;
+    }
+
+    .btn-recife-badge-full:hover {
+      background: #e6f7f3;
+    }
+
+    .card-kpi-pontos {
+      text-align: center;
+      padding: 14px 10px;
+    }
+
+    .card-kpi-pontos .kpi-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .card-kpi-pontos .kpi-val {
+      font-size: 38px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+
+    .card-pie-chart-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 10px 14px 10px;
+    }
+
+    .pie-canvas-container {
+      width: 135px;
+      height: 135px;
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .pie-legend-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 10.5px;
+      font-weight: 600;
+      width: 100%;
+    }
+
+    .pie-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-color-square {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .legend-color-square.impropria {
+      background: #b91c1c; /* Vermelho escuro conforme imagem */
+    }
+
+    .legend-color-square.propria {
+      background: #16a34a; /* Verde escuro conforme imagem */
+    }
+
+    .card-left-footer {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+      padding: 8px 4px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      margin-top: auto;
+    }
+
+    /* ----------------------------------------------------------------------
+       COLUNA CENTRAL: DINÂMICA (MAPA OU RECOMENDAÇÕES OU DEMAIS VIEWS)
+       ---------------------------------------------------------------------- */
+    .dash-center-area {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .center-view-pane {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+    }
+
+    .center-view-pane.active {
+      display: flex;
+    }
+
+    /* View do Mapa */
+    #view-map-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      min-height: 520px;
+    }
+
+    #dash-leaflet-map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Tabela Flutuante no Canto Inferior Direito do Mapa */
+    .card-table-bottom-right {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      z-index: 1000;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      width: 215px;
+      height: 195px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-table-bottom-right .table-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .table-container-inner {
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .points-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+    }
+
+    .points-table th {
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 6px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .points-table td {
+      padding: 5px 8px;
+      color: #1e293b;
+      font-size: 10.5px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .points-table tr:hover td {
+      background: #f1f5f9;
+      color: #0284c7;
+      font-weight: 600;
+    }
+
+    /* ----------------------------------------------------------------------
+       ESTILOS EXATOS DO PAINEL DE RECOMENDAÇÕES (CPRH E CEMIT)
+       ---------------------------------------------------------------------- */
+    .recomendacoes-content-wrap {
+      padding: 18px 26px;
+      background: #ffffff;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .rec-card-view {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+
+    .rec-card-view.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Banner Superior de Título */
+    .rec-card-header {
+      border-radius: 6px;
+      padding: 10px 16px;
+      text-align: center;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .rec-header-cprh {
+      background: #00576e; /* Azul petróleo escuro como na Imagem 1 */
+      color: #ffffff;
+    }
+
+    .rec-header-cemit {
+      background: #8b1515; /* Vermelho vinho como na Imagem 2 */
+      color: #ffffff;
+    }
+
+    .rec-card-header h2 {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      margin: 0;
+    }
+
+    .rec-instruction-line {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 14px;
+    }
+
+    .rec-items-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 20px 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .rec-item-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 4px;
+      border-bottom: 1px solid #e5e7eb; /* Separadores sutis das imagens */
+    }
+
+    .rec-item-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .rec-item-icon.cprh {
+      background: #00576e;
+    }
+
+    .rec-item-icon.cemit {
+      background: #8b1515;
+    }
+
+    .rec-item-icon svg {
+      width: 12px;
+      height: 12px;
+      stroke: #ffffff;
+      stroke-width: 3;
+      fill: none;
+    }
+
+    .rec-item-text {
+      font-size: 12px;
+      font-weight: 500;
+      color: #1e293b;
+      line-height: 1.45;
+    }
+
+    /* Rodapé dos Botões de Avançar / Voltar */
+    .rec-actions-footer {
+      display: flex;
+      margin-top: auto;
+      padding-top: 10px;
+    }
+
+    .btn-nav-avancar {
+      background: #8b1515; /* Vermelho escuro como na Imagem 1 */
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+
+    .btn-nav-avancar:hover {
+      background: #991b1b;
+      transform: translateY(-1px);
+    }
+
+    .btn-nav-voltar {
+      background: #072b49; /* Azul marinho escuro como na Imagem 2 */
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+
+    .btn-nav-voltar:hover {
+      background: #0f3d68;
+      transform: translateY(-1px);
+    }
+
+    /* ----------------------------------------------------------------------
+       COLUNA DIREITA: BOTÕES DE AÇÃO VERTICAIS
+       ---------------------------------------------------------------------- */
+    .dash-right-column {
+      width: 180px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .btn-action-right {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      width: 100%;
+      height: 64px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+      border: 2px solid transparent;
+      transition: all 0.15s ease;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      line-height: 1.25;
+    }
+
+    .btn-action-right:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+    }
+
+    /* Botão RECOMENDAÇÕES */
+    .btn-action-recomendacoes {
+      background: #f3a812; /* Amarelo/âmbar conforme imagens */
+      color: #111827;
+    }
+
+    .btn-action-recomendacoes.active {
+      border-color: #dc2626; /* Contorno vermelho de seleção ativo conforme Imagens 1 e 2 */
+      box-shadow: 0 0 0 2px #dc2626;
+    }
+
+    /* Botão PREVISÃO DO TEMPO */
+    .btn-action-previsao {
+      background: #f3a812; /* Amarelo/âmbar */
+      color: #111827;
+    }
+
+    .btn-action-previsao.active {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 2px #dc2626;
+    }
+
+    /* Botão REPORTAR POLUIÇÃO */
+    .btn-action-poluicao {
+      background: #dc2626; /* Vermelho */
+      color: #ffffff;
+    }
+
+    /* Botão ÁREAS DE RISCO */
+    .btn-action-risco {
+      background: #dc2626;
+      color: #ffffff;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 74px;
+    }
+
+    .btn-action-risco img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Popups customizados do Leaflet */
+    .leaflet-popup-content-wrapper {
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      padding: 2px;
+    }
+
+    /* ==================== VIEW 3: RANKING DE PRAIAS (CONFORME FOTO OFICIAL) ==================== */
+    #pane-ranking {
+      background: #ffffff;
+      padding: 24px 32px;
+      overflow-y: auto;
+    }
+
+    .ranking-pane-content {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .ranking-year-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .select-ranking-year {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      padding: 4px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .ranking-header-wrap {
+      text-align: center;
+      margin: 6px 0 20px 0;
+    }
+
+    .ranking-main-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: #000000;
+      margin: 0 0 6px 0;
+      letter-spacing: -0.3px;
+    }
+
+    .ranking-sub-title {
+      font-size: 13.5px;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .ranking-bars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      margin-top: 10px;
+    }
+
+    .ranking-row-item {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: background 0.15s ease;
+    }
+
+    .ranking-row-item:hover {
+      background: #f8fafc;
+    }
+
+    .ranking-pos-num {
+      font-size: 30px;
+      font-weight: 800;
+      color: #000000;
+      width: 48px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .ranking-point-info {
+      display: flex;
+      flex-direction: column;
+      width: 145px;
+      flex-shrink: 0;
+    }
+
+    .ranking-point-code {
+      font-size: 16px;
+      font-weight: 800;
+      color: #000000;
+      font-family: monospace;
+    }
+
+    .ranking-point-sub {
+      font-size: 10.5px;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    .ranking-bar-track {
+      flex: 1;
+      height: 38px;
+      background: transparent;
+      display: flex;
+      align-items: center;
+    }
+
+    .ranking-bar-fill {
+      height: 100%;
+      background: #00a854; /* Verde da foto oficial */
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    .ranking-pct-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: #000000;
+      width: 55px;
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    /* Painel Lateral de Seleção: Ir ao Local (Conforme Imagem Oficial) */
+    .ir-local-standalone-side {
+      width: 215px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border-right: 1px solid #cbd5e1;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 500;
+      box-sizing: border-box;
+    }
+
+    .ir-local-standalone-side .ir-local-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .ir-local-standalone-side .ir-local-points-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ir-local-standalone-side .ir-local-point-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: #ffffff;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .ir-local-standalone-side .ir-local-point-card .point-card-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .ir-local-standalone-side .ir-local-point-card .point-card-pin {
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .ir-local-standalone-side .ir-local-point-card:hover {
+      border-color: #38bdf8;
+      background: #f0fdfa;
+    }
+
+    .ir-local-standalone-side .ir-local-point-card.active {
+      background: #c3dde3 !important;
+      border: 2px solid #558794 !important;
+    }
+
+    .ir-local-standalone-side .ir-local-point-card.active .point-card-name {
+      color: #0f2d37 !important;
+      font-weight: 800;
+    }
+
+    .ir-local-standalone-side .ir-local-point-card.active .point-card-pin {
+      color: #0f4c5c !important;
+    }
+
+    .ir-local-standalone-side .btn-gerar-roteiro {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #165b6e;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-top: auto;
+      box-shadow: 0 2px 6px rgba(22, 91, 110, 0.4);
+    }
+
+    .ir-local-standalone-side .btn-gerar-roteiro:hover {
+      background: #0f4c5c;
+    }
+
+    /* ==================== VIEW 4: REPORTAR POLUIÇÃO (CONFORME FOTO OFICIAL) ==================== */
+    #pane-poluicao {
+      background: #f8fafc;
+      padding: 24px 32px;
+      overflow-y: auto;
+    }
+
+    .poluicao-pane-content {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .poluicao-pane-content .form-poluicao-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .poluicao-pane-content .poluicao-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .poluicao-pane-content .poluicao-card-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 4px 0;
+      letter-spacing: -0.2px;
+    }
+
+    .poluicao-pane-content .poluicao-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .poluicao-pane-content .poluicao-form-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .poluicao-pane-content .poluicao-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .poluicao-pane-content .poluicao-input-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .poluicao-pane-content .poluicao-icon {
+      position: absolute;
+      left: 10px;
+      font-size: 12px;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .poluicao-pane-content .poluicao-input {
+      width: 100%;
+      height: 34px;
+      padding: 6px 10px 6px 30px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      box-sizing: border-box;
+    }
+
+    .poluicao-pane-content .poluicao-input.no-icon {
+      padding-left: 10px;
+    }
+
+    .poluicao-pane-content .poluicao-input::placeholder,
+    .poluicao-pane-content .poluicao-textarea::placeholder {
+      color: #94a3b8;
+      font-style: italic;
+      font-size: 11.5px;
+    }
+
+    .poluicao-pane-content .poluicao-input:focus,
+    .poluicao-pane-content .poluicao-textarea:focus {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+    }
+
+    .poluicao-pane-content .poluicao-textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+      resize: vertical;
+      min-height: 70px;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+
+    .poluicao-pane-content .poluicao-dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 8px;
+      background: #f8fafc;
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .poluicao-pane-content .poluicao-dropzone:hover,
+    .poluicao-pane-content .poluicao-dropzone.dragover {
+      border-color: #0284c7;
+      background: #f0f9ff;
+    }
+
+    .poluicao-pane-content .poluicao-dropzone-icons {
+      display: flex;
+      gap: 10px;
+      font-size: 18px;
+      color: #64748b;
+    }
+
+    .poluicao-pane-content .poluicao-dropzone-text {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .poluicao-pane-content .poluicao-files-status {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    .poluicao-pane-content .btn-enviar-denuncia {
+      background: #2b7a3e; /* Verde do botão da imagem oficial */
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(43, 122, 62, 0.3);
+      transition: all 0.15s ease;
+      text-transform: uppercase;
+      margin-top: 6px;
+      width: 100%;
+    }
+
+    .poluicao-pane-content .btn-enviar-denuncia:hover {
+      background: #226332;
+      transform: translateY(-1px);
+    }
+
+    .poluicao-pane-content .poluicao-success-card {
+      background: #ffffff;
+      border: 2px solid #22c55e;
+      border-radius: 8px;
+      padding: 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.15);
+    }
+
+    .poluicao-pane-content .success-icon-wrap {
+      font-size: 40px;
+      color: #16a34a;
+    }
+
+    .poluicao-pane-content .poluicao-success-card h4 {
+      font-size: 16px;
+      font-weight: 800;
+      color: #166534;
+      margin: 0;
+    }
+
+    .poluicao-pane-content .poluicao-success-card p {
+      font-size: 12px;
+      color: #334155;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .poluicao-pane-content .success-protocol {
+      background: #dcfce7;
+      color: #166534;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px dashed #22c55e;
+    }
+
+    .poluicao-pane-content .btn-nova-denuncia {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .poluicao-pane-content .btn-nova-denuncia:hover {
+      background: #0369a1;
+    }
+
+    /* ======================================================================
+       RESPONSIVIDADE MOBILE (CELULARES E TABLETS - MAPA LIVRE E COMPLETO)
+       ====================================================================== */
+    @media (max-width: 960px) {
+      body {
+        padding: 6px 8px 14px 8px;
+      }
+
+      .top-quick-bar {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 4px 2px 8px 2px;
+      }
+
+      .btn-switch-geoportal {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .dash-top-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+
+      .dash-header-logos {
+        justify-content: center;
+      }
+
+      .dash-logos-img {
+        height: 36px;
+        max-width: 100%;
+      }
+
+      .dash-header-top-buttons {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .btn-top-green {
+        min-width: 0;
+        padding: 8px 6px;
+        font-size: 11px;
+        line-height: 1.2;
+      }
+
+      .dash-subnav-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+
+      .dash-status-buttons {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .btn-dash-status {
+        padding: 8px 4px;
+        font-size: 10.5px;
+        text-align: center;
+      }
+
+      .dash-filter-group {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .search-box-wrap {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+
+      .search-input-field {
+        width: 100%;
+      }
+
+      .dropdown-filter-item select {
+        width: 100%;
+        padding: 6px 8px;
+      }
+
+      .dash-main-grid {
+        flex-direction: column;
+        min-height: 0;
+        gap: 10px;
+      }
+
+      /* Mapa e área central primeiro */
+      .dash-center-area {
+        order: 1;
+        width: 100%;
+        min-height: 360px;
+      }
+
+      #view-map-container {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        height: auto;
+      }
+
+      #dash-leaflet-map {
+        width: 100%;
+        height: 48vh;
+        min-height: 300px;
+      }
+
+      /* Controle de área de tubarão compacto no canto superior direito */
+      #std-shark-legend-box {
+        top: 8px !important;
+        right: 8px !important;
+        padding: 5px 8px !important;
+        font-size: 10px !important;
+        max-width: 175px !important;
+      }
+
+      /* Tabela de Pontos Monitorados encaixada ABAIXO do mapa (não tampa o mapa!) */
+      .card-table-bottom-right {
+        position: static;
+        bottom: auto;
+        right: auto;
+        width: 100%;
+        height: auto;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        border-top: 1px solid #cbd5e1;
+        box-shadow: none;
+        padding: 6px 8px;
+      }
+
+      .card-table-bottom-right .table-title {
+        font-size: 10.5px;
+        text-align: left;
+        margin-bottom: 4px;
+      }
+
+      .table-container-inner {
+        border: none;
+        background: transparent;
+      }
+
+      .points-table thead {
+        display: none;
+      }
+
+      #dash-tbody-pontos {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+      }
+
+      #dash-tbody-pontos tr {
+        display: block;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+      }
+
+      #dash-tbody-pontos td {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 4px;
+        font-size: 10px;
+        font-weight: 600;
+        border-bottom: none;
+        text-align: center;
+      }
+
+      /* Painel Ir ao Local no topo do mapa */
+      .ir-local-standalone-side {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #cbd5e1;
+        padding: 10px;
+        gap: 8px;
+      }
+
+      .ir-local-standalone-side .ir-local-points-list {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .ir-local-standalone-side .ir-local-point-card {
+        padding: 7px 6px;
+      }
+
+      .ir-local-standalone-side .ir-local-point-card .point-card-name {
+        font-size: 11px;
+      }
+
+      /* Botões da coluna direita em grade 2x2 abaixo do mapa */
+      .dash-right-column {
+        order: 2;
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .btn-action-right,
+      .btn-action-risco {
+        height: 54px;
+        font-size: 11.5px;
+      }
+
+      /* Coluna esquerda (KPIs e gráfico de pizza) abaixo em grade de 2 colunas */
+      .dash-left-column {
+        order: 3;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .btn-recife-badge-full,
+      .card-left-footer {
+        grid-column: 1 / -1;
+      }
+
+      .card-kpi-pontos {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .pie-canvas-container {
+        width: 110px;
+        height: 110px;
+      }
+
+      /* Outras views centrais responsivas */
+      #pane-recomendacoes,
+      #pane-ranking,
+      #pane-poluicao {
+        padding: 14px 12px;
+      }
+
+      .ranking-main-title {
+        font-size: 19px;
+      }
+
+      .ranking-row-item {
+        gap: 10px;
+        padding: 6px 4px;
+      }
+
+      .ranking-pos-num {
+        font-size: 22px;
+        width: 30px;
+      }
+
+      .ranking-point-info {
+        width: auto;
+        min-width: 78px;
+      }
+
+      .ranking-point-sub {
+        display: none;
+      }
+
+      .ranking-pct-val {
+        font-size: 14px;
+        width: 44px;
+      }
+
+      .poluicao-pane-content .poluicao-form-row {
+        flex-direction: column;
+        gap: 10px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .btn-top-green,
+      .btn-dash-status {
+        font-size: 9.8px;
+      }
+
+      #dash-tbody-pontos td {
+        font-size: 9px;
+        padding: 5px 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Acesso Rápido -->
+  <div class="top-quick-bar">
+    <div class="system-title-tag" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <span><i class="fa-solid fa-water" style="color: #0284c7;"></i> SISTEMA INTEGRADO DE MONITORAMENTO COSTEIRO & BALNEABILIDADE</span>
+      <span id="std-live-badge" style="display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); border: 1px solid #10b981; color: #065f46; font-size: 10.5px; font-weight: 800;">
+        <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+        <span>AO VIVO</span>
+        <span id="std-live-time" style="font-weight: 600;">--:--</span>
+      </span>
+      <span id="std-live-weather" style="font-size: 11px; color: #0369a1; font-weight: 600;"></span>
+    </div>
+    <a href="index.html" class="btn-switch-geoportal" title="Abrir o Geoportal Completo com todas as 185 cidades">
+      <i class="fa-solid fa-map-location-dot"></i>
+      <span>Abrir Geoportal Pernambuco</span>
+    </a>
+  </div>
+
+  <!-- Cabeçalho Superior: Logos e 3 Botões Verdes -->
+  <header class="dash-top-header">
+    <div class="dash-header-logos">
+      <img src="img/header_logos.png" alt="Logos IFPE - Mestrado Gestão Ambiental - Praia Segura PE" class="dash-logos-img">
+    </div>
+
+    <div class="dash-header-top-buttons">
+      <button type="button" class="btn-top-green" id="btn-top-tabua-mares" title="Ver Tábua de Marés">
+        TABUA DE MARÉS
+      </button>
+      <button type="button" class="btn-top-green" id="btn-top-ir-local" title="Aproximar praias monitoradas no mapa">
+        IR AO LOCAL
+      </button>
+      <button type="button" class="btn-top-green" id="btn-top-ranking-praias" title="Ver Ranking das Praias">
+        RANKING DAS PRAIAS
+      </button>
+    </div>
+  </header>
+
+  <!-- Segunda Faixa: Botões de Status (Azul) + Filtros e Busca -->
+  <section class="dash-subnav-row">
+    <div class="dash-status-buttons">
+      <button type="button" class="btn-dash-status active" id="btn-status-atual" data-view="status-atual">
+        STATUS ATUAL
+      </button>
+      <button type="button" class="btn-dash-status" id="btn-status-mensal" data-view="status-mensal">
+        STATUS MENSAL
+      </button>
+      <button type="button" class="btn-dash-status" id="btn-status-anual" data-view="status-anual">
+        STATUS ANUAL
+      </button>
+    </div>
+
+    <div class="dash-filter-group">
+      <div class="search-box-wrap">
+        <span class="search-box-label">Busque a praia de interesse</span>
+        <div class="search-input-field">
+          <i class="fa-solid fa-magnifying-glass" style="color: #94a3b8; font-size: 11px;"></i>
+          <input type="text" id="input-search-praia" placeholder="Pesquisar..." autocomplete="off">
+        </div>
+      </div>
+
+      <div class="dropdown-filter-item">
+        <div class="dropdown-title">
+          <i class="fa-solid fa-location-dot" style="color: #64748b; font-size: 11px;"></i>
+          <span>Selecione o município</span>
+        </div>
+        <select id="select-municipio">
+          <option value="todos">Exibir todos</option>
+          <option value="recife" selected>Recife</option>
+          <option value="jaboatao">Jaboatão dos Guararapes</option>
+          <option value="olinda">Olinda</option>
+        </select>
+      </div>
+
+      <div class="dropdown-filter-item">
+        <div class="dropdown-title">
+          <i class="fa-solid fa-droplet" style="color: #64748b; font-size: 11px;"></i>
+          <span>Selecione a classificação</span>
+        </div>
+        <select id="select-classificacao">
+          <option value="todos" selected>Exibir todos</option>
+          <option value="propria">Própria</option>
+          <option value="impropria">Imprópria</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Grid Principal (3 Colunas) -->
+  <main class="dash-main-grid">
+
+    <!-- COLUNA ESQUERDA -->
+    <aside class="dash-left-column">
+      <!-- Botão RECIFE -->
+      <button type="button" id="btn-left-recife" class="btn-recife-badge-full" title="Centralizar Praias de Recife">
+        RECIFE
+      </button>
+
+      <!-- Cartão: Pontos Monitorados (3) -->
+      <div class="card-left-box card-kpi-pontos">
+        <div class="kpi-label">Pontos Monitorados</div>
+        <div class="kpi-val" id="kpi-count-pontos">3</div>
+      </div>
+
+      <!-- Cartão: Gráfico de Pizza -->
+      <div class="card-left-box card-pie-chart-wrap">
+        <div class="pie-canvas-container">
+          <canvas id="chart-left-pie" width="135" height="135"></canvas>
+        </div>
+        <div class="pie-legend-row">
+          <div class="pie-legend-item">
+            <span class="legend-color-square impropria"></span>
+            <span>Imprópria</span>
+            <b id="legend-count-impropria">1</b>
+          </div>
+          <div class="pie-legend-item">
+            <span class="legend-color-square propria"></span>
+            <span>Própria</span>
+            <b id="legend-count-propria">2</b>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rodapé: Data da Última Atualização -->
+      <div class="card-left-footer" id="std-last-update">
+        Atualizado em Tempo Real
+      </div>
+    </aside>
+
+    <!-- COLUNA CENTRAL (DINÂMICA) -->
+    <section class="dash-center-area">
+
+      <!-- ==================== 1. VIEW DO MAPA (STATUS ATUAL) ==================== -->
+      <div id="pane-map" class="center-view-pane active">
+        <div id="view-map-container">
+          <!-- Coluna Lateral de Ir ao Local / Seleção do Ponto de Monitoramento (Conforme Imagem Oficial) -->
+          <div id="ir-local-standalone-panel" class="ir-local-standalone-side" style="display: none;">
+            <h3 class="ir-local-title">Selecione o Ponto de Monitoramento da Balneabilidade</h3>
+            <div class="ir-local-points-list" id="standalone-points-container">
+              <div class="ir-local-point-card" data-code="REC-10" title="Boa Viagem - Posto 15">
+                <span class="point-card-name">Ponto REC-10</span>
+                <i class="fa-solid fa-location-dot point-card-pin"></i>
+              </div>
+              <div class="ir-local-point-card active" data-code="REC-50" title="Boa Viagem - Posto 8">
+                <span class="point-card-name">Ponto REC-50</span>
+                <i class="fa-solid fa-location-dot point-card-pin"></i>
+              </div>
+              <div class="ir-local-point-card" data-code="REC-80" title="Praia do Pina">
+                <span class="point-card-name">Ponto REC-80</span>
+                <i class="fa-solid fa-location-dot point-card-pin"></i>
+              </div>
+            </div>
+            <button type="button" class="btn-gerar-roteiro" id="btn-standalone-gerar-roteiro">
+              <i class="fa-solid fa-person-running"></i>
+              <span>Gerar Roteiro e Ir ao Local</span>
+            </button>
+          </div>
+
+          <div id="dash-leaflet-map"></div>
+
+          <!-- Controle Flutuante de Delimitação de Ataque de Tubarão (CEMIT) -->
+          <div id="std-shark-legend-box" style="position: absolute; top: 12px; right: 12px; z-index: 950; background: rgba(255,255,255,0.96); border: 1.5px solid #ef4444; border-radius: 8px; padding: 7px 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.16); font-size: 11px; color: #0f172a; max-width: 225px;">
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 700; color: #991b1b;">
+              <input type="checkbox" id="check-std-shark-zones" checked style="accent-color: #dc2626; cursor: pointer;">
+              <span>⚠️ Área Tubarões (CEMIT)</span>
+            </label>
+            <div style="display: flex; flex-direction: column; gap: 3px; margin-top: 5px; font-size: 10px; color: #475569; padding-left: 2px;">
+              <div style="display: flex; align-items: center; gap: 5px;">
+                <span style="width: 11px; height: 9px; background: rgba(220,38,38,0.35); border: 1.5px dashed #dc2626; display: inline-block;"></span>
+                <span>Risco Crítico (Posto 15)</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 5px;">
+                <span style="width: 11px; height: 9px; background: rgba(234,88,12,0.35); border: 1.5px dashed #ea580c; display: inline-block;"></span>
+                <span>Risco Alto (Pina / Posto 8)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabela Canto Inferior Direito -->
+          <div class="card-table-bottom-right">
+            <div class="table-title">Pontos Monitorados</div>
+            <div class="table-container-inner">
+              <table class="points-table">
+                <thead>
+                  <tr>
+                    <th>Nome</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-tbody-pontos">
+                  <tr data-point-idx="0">
+                    <td><img src="img/bandeira_impropria.png" width="12" height="12" alt="Imprópria" style="vertical-align: middle; margin-right: 4px;"> Praia do Pina</td>
+                  </tr>
+                  <tr data-point-idx="1">
+                    <td><img src="img/bandeira_propria.png" width="12" height="12" alt="Própria" style="vertical-align: middle; margin-right: 4px;"> Boa Viagem - Posto 8</td>
+                  </tr>
+                  <tr data-point-idx="2">
+                    <td><img src="img/bandeira_propria.png" width="12" height="12" alt="Própria" style="vertical-align: middle; margin-right: 4px;"> Boa Viagem - Posto 15</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 2. VIEW DE RECOMENDAÇÕES (CPRH E CEMIT) ==================== -->
+      <div id="pane-recomendacoes" class="center-view-pane">
+        <div class="recomendacoes-content-wrap">
+
+          <!-- OPÇÃO 1: RECOMENDAÇÕES DA CPRH (BALNEABILIDADE) - Conforme Imagem 1 -->
+          <div class="rec-card-view active" id="rec-view-cprh">
+            <!-- Banner Título Superior Azul Petróleo -->
+            <div class="rec-card-header rec-header-cprh">
+              <h2>Recomendações da CPRH (Balneabilidade)</h2>
+            </div>
+
+            <!-- Subtítulo de Orientação -->
+            <div class="rec-instruction-line">
+              Evite o banho de mar em quaisquer das circunstâncias abaixo:
+            </div>
+
+            <!-- Lista de 7 Itens com Ícone Circular Teal -->
+            <ul class="rec-items-list">
+              <li class="rec-item-row">
+                <span class="rec-item-icon cprh">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Houver incidência relativamente elevada ou anormal de doenças por veiculação hídrica;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cprh">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Acusar recebimento regular intermitente ou esporádico de esgotos por intermédio de valas, corpos de água ou canalizações, inclusive galerias de águas pluviais;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cprh">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Indicar presença de resíduos ou despejos, sólidos ou líquidos, inclusive óleos, graxas e outras substâncias capazes de oferecer riscos à saúde ou tornar desagradável a recreação;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cprh">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Floração de algas ou outros organismos, até que comprove que não oferecem risco à saúde;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cprh">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Nas semanas que forem classificadas como impróprias;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cprh">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Sua utilização nas 24 horas subsequentes à ocorrência de chuvas, devido ao maior risco de doenças;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cprh">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Outros fatores que contraindiquem temporária ou permanentemente o exercício de recreação de contato primário.</span>
+              </li>
+            </ul>
+
+            <!-- Botão Vermelho Avançar no Canto Direito -->
+            <div class="rec-actions-footer" style="justify-content: flex-end;">
+              <button type="button" class="btn-nav-avancar" id="btn-goto-cemit" title="Avançar para Recomendações do CEMIT">
+                <i class="fa-solid fa-circle-arrow-right"></i>
+                <span>Avançar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- OPÇÃO 2: RECOMENDAÇÕES DO CEMIT (TUBARÕES) - Conforme Imagem 2 -->
+          <div class="rec-card-view" id="rec-view-cemit">
+            <!-- Banner Título Superior Vinho/Vermelho -->
+            <div class="rec-card-header rec-header-cemit">
+              <h2>Recomendações do CEMIT (Incidentes com tubarões)</h2>
+            </div>
+
+            <!-- Subtítulo de Orientação -->
+            <div class="rec-instruction-line">
+              Evite o banho de mar em quaisquer das circunstâncias abaixo:
+            </div>
+
+            <!-- Lista de 7 Itens com Ícone Circular Dark Red -->
+            <ul class="rec-items-list">
+              <li class="rec-item-row">
+                <span class="rec-item-icon cemit">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Em áreas de mar aberto;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cemit">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">No período da maré alta;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cemit">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Ao amanhecer e ao cair da tarde;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cemit">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Em águas profundas;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cemit">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Em águas turvas;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cemit">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Se estiver sozinho ou alcoolizado;</span>
+              </li>
+              <li class="rec-item-row">
+                <span class="rec-item-icon cemit">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg>
+                </span>
+                <span class="rec-item-text">Com sangramento e com objetos brilhantes.</span>
+              </li>
+            </ul>
+
+            <!-- Botão Azul Marinho Voltar + Ver Delimitação no Mapa -->
+            <div class="rec-actions-footer" style="justify-content: center; gap: 12px; flex-wrap: wrap;">
+              <button type="button" class="btn-nav-voltar" id="btn-goto-cprh" title="Voltar para Recomendações da CPRH">
+                <i class="fa-solid fa-circle-arrow-left"></i>
+                <span>Voltar</span>
+              </button>
+              <button type="button" class="btn-nav-avancar" id="btn-std-ver-areas-tubarao" style="background: #dc2626;" title="Visualizar áreas delimitadas nos pontos de monitoramento no mapa">
+                <i class="fa-solid fa-draw-polygon"></i>
+                <span>Ver Delimitação no Mapa</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==================== 3. VIEW DE RANKING DE PRAIAS (Conforme Imagem Oficial) ==================== -->
+      <div id="pane-ranking" class="center-view-pane">
+        <div class="ranking-pane-content">
+          <!-- Seletor de Ano -->
+          <div class="ranking-year-control">
+            <label for="select-standalone-ranking-year">Selecione o ano desejado.</label>
+            <select id="select-standalone-ranking-year" class="select-ranking-year">
+              <option value="2021" selected>2021</option>
+              <option value="2022">2022</option>
+              <option value="2023">2023</option>
+              <option value="2024">2024</option>
+              <option value="2025">2025</option>
+              <option value="2026">2026</option>
+            </select>
+          </div>
+
+          <!-- Títulos Centrais -->
+          <div class="ranking-header-wrap">
+            <h1 class="ranking-main-title">Ranking de Praias Próprias para Banho</h1>
+            <div class="ranking-sub-title">Percentual de praias próprias para banho (%)</div>
+          </div>
+
+          <!-- Lista de Barras Horizontais do Ranking -->
+          <div id="standalone-ranking-bars" class="ranking-bars-list">
+            <!-- 1º Lugar -->
+            <div class="ranking-row-item" data-code="REC-50" title="Clique para ver no mapa">
+              <div class="ranking-pos-num">1º</div>
+              <div class="ranking-point-info">
+                <span class="ranking-point-code">REC-50</span>
+                <span class="ranking-point-sub">(Ponto de Monitoramento)</span>
+              </div>
+              <div class="ranking-bar-track">
+                <div class="ranking-bar-fill" style="width: 80%;"></div>
+              </div>
+              <div class="ranking-pct-val">80%</div>
+            </div>
+
+            <!-- 2º Lugar -->
+            <div class="ranking-row-item" data-code="REC-10" title="Clique para ver no mapa">
+              <div class="ranking-pos-num">2º</div>
+              <div class="ranking-point-info">
+                <span class="ranking-point-code">REC-10</span>
+                <span class="ranking-point-sub">(Ponto de Monitoramento)</span>
+              </div>
+              <div class="ranking-bar-track">
+                <div class="ranking-bar-fill" style="width: 45%;"></div>
+              </div>
+              <div class="ranking-pct-val">45%</div>
+            </div>
+
+            <!-- 3º Lugar -->
+            <div class="ranking-row-item" data-code="REC-80" title="Clique para ver no mapa">
+              <div class="ranking-pos-num">3º</div>
+              <div class="ranking-point-info">
+                <span class="ranking-point-code">REC-80</span>
+                <span class="ranking-point-sub">(Ponto de Monitoramento)</span>
+              </div>
+              <div class="ranking-bar-track">
+                <div class="ranking-bar-fill" style="width: 2%; min-width: 8px;"></div>
+              </div>
+              <div class="ranking-pct-val">2%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 4. VIEW DE REPORTAR POLUIÇÃO (Conforme Imagem Oficial) ==================== -->
+      <div id="pane-poluicao" class="center-view-pane">
+        <div class="poluicao-pane-content">
+          <form id="form-standalone-poluicao" class="form-poluicao-wrap" onsubmit="return false;">
+            <!-- Card 1: Identificação do Denunciante (opcional) -->
+            <div class="poluicao-card">
+              <h3 class="poluicao-card-title">Identificação do Denunciante (opcional)</h3>
+              
+              <div class="poluicao-form-group">
+                <label class="poluicao-label" for="std-poluicao-nome">Nome completo:</label>
+                <div class="poluicao-input-box">
+                  <i class="fa-solid fa-user poluicao-icon"></i>
+                  <input type="text" id="std-poluicao-nome" class="poluicao-input" placeholder="(Opcional)">
+                </div>
+              </div>
+
+              <div class="poluicao-form-row">
+                <div class="poluicao-form-group" style="flex: 1;">
+                  <label class="poluicao-label" for="std-poluicao-telefone">Telefone:</label>
+                  <div class="poluicao-input-box">
+                    <i class="fa-solid fa-phone poluicao-icon"></i>
+                    <input type="text" id="std-poluicao-telefone" class="poluicao-input" placeholder="(Opcional)">
+                  </div>
+                </div>
+
+                <div class="poluicao-form-group" style="flex: 1;">
+                  <label class="poluicao-label" for="std-poluicao-email">e-mail:</label>
+                  <div class="poluicao-input-box">
+                    <i class="fa-solid fa-envelope poluicao-icon"></i>
+                    <input type="email" id="std-poluicao-email" class="poluicao-input" placeholder="(Opcional)">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: Informações da Denúncia -->
+            <div class="poluicao-card">
+              <h3 class="poluicao-card-title">Informações da Denúncia</h3>
+
+              <div class="poluicao-form-group">
+                <label class="poluicao-label" for="std-poluicao-assunto">Assunto da denúncia:</label>
+                <input type="text" id="std-poluicao-assunto" class="poluicao-input no-icon" placeholder="">
+              </div>
+
+              <div class="poluicao-form-group">
+                <label class="poluicao-label" for="std-poluicao-descricao">Descreva a denúncia:</label>
+                <textarea id="std-poluicao-descricao" class="poluicao-textarea" rows="3" placeholder="Escreva aqui detalhes da ocorrência..."></textarea>
+              </div>
+
+              <div class="poluicao-form-group">
+                <label class="poluicao-label">Anexar Foto ou Vídeo (arquivos):</label>
+                <div class="poluicao-dropzone" id="std-poluicao-dropzone">
+                  <input type="file" id="std-poluicao-file-input" multiple accept="image/*,video/*" style="display: none;">
+                  <div class="poluicao-dropzone-icons">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <i class="fa-solid fa-paperclip"></i>
+                    <i class="fa-solid fa-camera"></i>
+                  </div>
+                  <div class="poluicao-dropzone-text">
+                    Clique ou arraste arquivos (JPG, PNG, MP4, max 50MB)
+                  </div>
+                </div>
+                <div class="poluicao-files-status">
+                  Arquivos anexados: <span id="std-poluicao-files-list">(nenhum)</span>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-enviar-denuncia" id="btn-std-enviar-denuncia">
+                ENVIAR DENÚNCIA
+              </button>
+            </div>
+          </form>
+
+          <!-- Card de Confirmação com Número de Protocolo -->
+          <div id="std-poluicao-success-message" class="poluicao-success-card" style="display: none;">
+            <div class="success-icon-wrap">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h4>Denúncia Registrada com Sucesso!</h4>
+            <p>Sua manifestação foi cadastrada no sistema e encaminhada para apuração da CPRH e SEMAS-PE.</p>
+            <div class="success-protocol">
+              Protocolo: <b id="std-poluicao-protocol-number">#PE-2026-08492</b>
+            </div>
+            <button type="button" class="btn-nova-denuncia" id="btn-std-nova-denuncia">
+              <i class="fa-solid fa-plus"></i> Registrar Nova Denúncia
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- COLUNA DIREITA (4 BOTÕES VERTICAIS) -->
+    <aside class="dash-right-column">
+      <button type="button" class="btn-action-right btn-action-recomendacoes" id="btn-right-recomendacoes" title="Recomendações da CPRH e CEMIT">
+        RECOMENDAÇÕES
+      </button>
+
+      <button type="button" class="btn-action-right btn-action-previsao" id="btn-right-previsao" title="Previsão do Tempo">
+        PREVISÃO DO TEMPO
+      </button>
+
+      <button type="button" class="btn-action-right btn-action-poluicao" id="btn-right-poluicao" title="Reportar Poluição">
+        REPORTAR POLUIÇÃO
+      </button>
+
+      <button type="button" class="btn-action-right btn-action-risco" id="btn-right-risco" title="Áreas de Risco (Incidentes com Tubarões)">
+        <img src="img/btn_areas_risco.png" alt="Áreas de Risco">
+      </button>
+    </aside>
+
+  </main>
+
+  <!-- Bibliotecas JS -->
+  <script src="data/pontos_balneabilidade.js"></script>
+  <script src="data/areas_risco_tubarao.js"></script>
+  <script src="lib/leaflet.js"></script>
+  <script src="lib/chart.min.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. DADOS DE BALNEABILIDADE
+      const pontosData = (window.PONTOS_BALNEABILIDADE_DATA && window.PONTOS_BALNEABILIDADE_DATA.features)
+        ? window.PONTOS_BALNEABILIDADE_DATA.features
+        : [
+            {
+              type: "Feature",
+              properties: { Nome: "Praia do Pina", Codigo: "REC-80", Municipio: "Recife", Classificacao: "Imprópria" },
+              geometry: { type: "Point", coordinates: [-34.880839, -8.090383] }
+            },
+            {
+              type: "Feature",
+              properties: { Nome: "Boa Viagem - Posto 8", Codigo: "REC-50", Municipio: "Recife", Classificacao: "Própria" },
+              geometry: { type: "Point", coordinates: [-34.891944, -8.115278] }
+            },
+            {
+              type: "Feature",
+              properties: { Nome: "Boa Viagem - Posto 15", Codigo: "REC-10", Municipio: "Recife", Classificacao: "Própria" },
+              geometry: { type: "Point", coordinates: [-34.905833, -8.146667] }
+            }
+          ];
+
+      // 2. INICIALIZAR O MAPA LEAFLET
+      const map = L.map('dash-leaflet-map', {
+        zoomControl: true,
+        attributionControl: false
+      }).setView([-8.118, -34.892], 13);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19
+      }).addTo(map);
+
+      // 2a. DELIMITAÇÃO DA ÁREA DE ATAQUE DE TUBARÃO (CEMIT) NOS PONTOS DE MONITORAMENTO
+      const sharkRiskGroup = L.featureGroup().addTo(map);
+      const sharkData = (window.AREAS_RISCO_TUBARAO_DATA && window.AREAS_RISCO_TUBARAO_DATA.features)
+        ? window.AREAS_RISCO_TUBARAO_DATA.features
+        : [];
+
+      sharkData.forEach(feat => {
+        const p = feat.properties || {};
+        const isCritico = String(p.NIVEL_RISCO).toLowerCase().includes('crítico');
+        const strokeColor = p.COR_HEX || (isCritico ? '#dc2626' : '#ea580c');
+        const fillColor = isCritico ? '#ef4444' : '#f97316';
+
+        const sharkPopup = `
+          <div style="min-width: 220px;">
+            <div style="font-weight: 800; font-size: 12.5px; color: #7f1d1d; margin-bottom: 4px;">
+              ⚠️ Área de Ataque de Tubarão (CEMIT)
+            </div>
+            <div style="margin-bottom: 6px;">
+              <span style="display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; background: ${isCritico ? '#fee2e2' : '#ffedd5'}; color: ${isCritico ? '#b91c1c' : '#c2410c'};">
+                ${p.NIVEL_RISCO} • ${p.PONTO_CODIGO}
+              </span>
+            </div>
+            <div style="font-size: 10.5px; color: #334155; line-height: 1.45;">
+              <div><b>Ponto:</b> ${p.PONTO_NOME || '-'}</div>
+              <div><b>Trecho:</b> ${p.TRECHO || '-'}</div>
+              <div><b>Extensão:</b> ${p.EXTENSAO_KM ? p.EXTENSAO_KM.toFixed(2).replace('.', ',') + ' km' : '-'} | <b>Área:</b> ${p.AREA_KM2 ? p.AREA_KM2.toFixed(2).replace('.', ',') + ' km²' : '-'}</div>
+              <div><b>Legislação:</b> ${p.LEGISLACAO || '-'}</div>
+            </div>
+            <div style="margin-top: 6px; padding: 5px 7px; border-radius: 5px; background: #fef2f2; border: 1px solid #fecaca; font-size: 10px; color: #7f1d1d;">
+              ${p.RECOMENDACAO || ''}
+            </div>
+          </div>
+        `;
+
+        L.geoJSON(feat, {
+          style: {
+            color: strokeColor,
+            weight: 2.5,
+            dashArray: '8, 5',
+            opacity: 0.9,
+            fillColor: fillColor,
+            fillOpacity: 0.24
+          },
+          onEachFeature: (_, layer) => {
+            layer.bindTooltip(`<b>⚠️ ${p.NIVEL_RISCO}</b> • ${p.PONTO_NOME} (${p.PONTO_CODIGO})`, { sticky: true });
+            layer.bindPopup(sharkPopup);
+          }
+        }).addTo(sharkRiskGroup);
+
+        if (typeof p.PONTO_LAT === 'number' && typeof p.PONTO_LNG === 'number') {
+          L.circle([p.PONTO_LAT, p.PONTO_LNG], {
+            radius: p.RAIO_MONITORAMENTO_M || 500,
+            color: strokeColor,
+            weight: 2,
+            dashArray: '4, 5',
+            opacity: 0.85,
+            fillColor: fillColor,
+            fillOpacity: 0.11
+          }).addTo(sharkRiskGroup).bindPopup(sharkPopup);
+
+          const badgeHtml = `
+            <div style="display: inline-block; width: max-content; background: ${isCritico ? 'rgba(185,28,28,0.92)' : 'rgba(194,65,12,0.92)'}; color: #fff; padding: 2px 7px; border-radius: 999px; font-size: 9px; font-weight: 800; border: 1.5px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.3); white-space: nowrap;">
+              ⚠️ TUBARÃO • ${p.PONTO_CODIGO}
+            </div>
+          `;
+          L.marker([p.PONTO_LAT, p.PONTO_LNG], {
+            icon: L.divIcon({
+              className: 'shark-zone-badge-icon',
+              html: badgeHtml,
+              iconSize: [140, 20],
+              iconAnchor: [-20, -6]
+            }),
+            zIndexOffset: 450
+          }).addTo(sharkRiskGroup).bindPopup(sharkPopup);
+        }
+      });
+
+      const checkStdShark = document.getElementById('check-std-shark-zones');
+      if (checkStdShark) {
+        checkStdShark.addEventListener('change', () => {
+          if (checkStdShark.checked) {
+            if (!map.hasLayer(sharkRiskGroup)) sharkRiskGroup.addTo(map);
+          } else {
+            if (map.hasLayer(sharkRiskGroup)) map.removeLayer(sharkRiskGroup);
+          }
+        });
+      }
+
+      // Ícones das Bandeiras
+      const iconImpropria = L.icon({
+        iconUrl: 'img/bandeira_impropria.png',
+        iconSize: [26, 26],
+        iconAnchor: [6, 24],
+        popupAnchor: [7, -22]
+      });
+
+      const iconPropria = L.icon({
+        iconUrl: 'img/bandeira_propria.png',
+        iconSize: [26, 26],
+        iconAnchor: [6, 24],
+        popupAnchor: [7, -22]
+      });
+
+      const markers = [];
+      pontosData.forEach((feat, idx) => {
+        const props = feat.properties;
+        const coords = feat.geometry.coordinates;
+        const latLng = [coords[1], coords[0]];
+        const isPropria = !String(props.Classificacao).toLowerCase().includes('imprópria');
+        const icon = isPropria ? iconPropria : iconImpropria;
+        const isCritico = props.Codigo === 'REC-10';
+
+        const popupHtml = `
+          <div style="font-weight: 700; font-size: 13px; color: #0f172a; margin-bottom: 4px;">
+            ${props.Nome}
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+            <span style="display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; background: ${isPropria ? '#dcfce7' : '#fee2e2'}; color: ${isPropria ? '#15803d' : '#b91c1c'};">
+              ${props.Classificacao}
+            </span>
+            <span style="display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; background: ${isCritico ? '#fef2f2' : '#fff7ed'}; color: ${isCritico ? '#b91c1c' : '#c2410c'}; border: 1px solid ${isCritico ? '#fecaca' : '#fed7aa'};">
+              ⚠️ Tubarões: ${isCritico ? 'Risco Crítico' : 'Risco Alto'}
+            </span>
+          </div>
+          <div style="font-size: 10.5px; color: #64748b; margin-top: 4px;">Código: <b>${props.Codigo || '-'}</b></div>
+        `;
+
+        const marker = L.marker(latLng, { icon, zIndexOffset: 600 }).addTo(map);
+        marker.bindPopup(popupHtml);
+        markers.push({ marker, latLng, props });
+      });
+
+      // Clique nas linhas da tabela do canto inferior direito
+      document.querySelectorAll('#dash-tbody-pontos tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          showCenterView('map');
+          const idx = parseInt(tr.dataset.pointIdx, 10);
+          if (markers[idx]) {
+            map.flyTo(markers[idx].latLng, 15, { duration: 1.0 });
+            setTimeout(() => markers[idx].marker.openPopup(), 600);
+          }
+        });
+      });
+
+      // 3. GRÁFICO DE PIZZA (1 Imprópria / 2 Próprias)
+      const ctxPie = document.getElementById('chart-left-pie');
+      if (ctxPie && window.Chart) {
+        new Chart(ctxPie, {
+          type: 'pie',
+          data: {
+            labels: ['Imprópria', 'Própria'],
+            datasets: [{
+              data: [1, 2],
+              backgroundColor: ['#b91c1c', '#16a34a'],
+              borderWidth: 2,
+              borderColor: '#ffffff',
+              hoverOffset: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            rotation: -30,
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+
+      // 4. NAVEGAÇÃO DE VIEWS CENTRAIS (MAPA vs RECOMENDAÇÕES vs RANKING vs IR AO LOCAL vs POLUIÇÃO)
+      const paneMap = document.getElementById('pane-map');
+      const paneRec = document.getElementById('pane-recomendacoes');
+      const paneRanking = document.getElementById('pane-ranking');
+      const panePoluicao = document.getElementById('pane-poluicao');
+      const btnRightRec = document.getElementById('btn-right-recomendacoes');
+      const btnRightPoluicao = document.getElementById('btn-right-poluicao');
+      const btnTopRanking = document.getElementById('btn-top-ranking-praias');
+      const btnTopIrLocal = document.getElementById('btn-top-ir-local');
+      const btnStatusAtual = document.getElementById('btn-status-atual');
+      const btnStatusMensal = document.getElementById('btn-status-mensal');
+      const btnStatusAnual = document.getElementById('btn-status-anual');
+      const panelIrLocal = document.getElementById('ir-local-standalone-panel');
+      const tableBottomRight = document.querySelector('.card-table-bottom-right');
+
+      let currentRouteCode = 'REC-50';
+      const standaloneRouteGroup = L.featureGroup().addTo(map);
+
+      const ROUTES_CONFIG = {
+        'REC-50': {
+          name: 'Boa Viagem - Posto 8 (REC-50)',
+          destCoord: [-8.115278, -34.891944],
+          dist: '4,2 km',
+          time: '9 - 12 min',
+          mainDesc: 'Rota Principal (Av. Boa Viagem)',
+          altDesc: 'Alternativa (Via Mangue)',
+          mainPath: [
+            [-8.0864, -34.8946],
+            [-8.0868, -34.8905],
+            [-8.0875, -34.8872],
+            [-8.0882, -34.8845],
+            [-8.0892, -34.8825],
+            [-8.0904, -34.8818],
+            [-8.0935, -34.8828],
+            [-8.0970, -34.8842],
+            [-8.1005, -34.8858],
+            [-8.1042, -34.8873],
+            [-8.1075, -34.8888],
+            [-8.1110, -34.8902],
+            [-8.115278, -34.891944]
+          ],
+          altPath: [
+            [-8.0864, -34.8946],
+            [-8.0885, -34.8958],
+            [-8.0920, -34.8973],
+            [-8.0965, -34.8992],
+            [-8.1015, -34.9010],
+            [-8.1065, -34.9023],
+            [-8.1110, -34.9029],
+            [-8.1145, -34.9025],
+            [-8.1150, -34.8995],
+            [-8.1152, -34.8955],
+            [-8.115278, -34.891944]
+          ]
+        },
+        'REC-10': {
+          name: 'Boa Viagem - Posto 15 (REC-10)',
+          destCoord: [-8.146667, -34.905833],
+          dist: '8,1 km',
+          time: '16 - 20 min',
+          mainDesc: 'Rota Principal (Av. Boa Viagem)',
+          altDesc: 'Alternativa (Via Mangue Expressa)',
+          mainPath: [
+            [-8.0864, -34.8946],
+            [-8.0868, -34.8905],
+            [-8.0875, -34.8872],
+            [-8.0882, -34.8845],
+            [-8.0892, -34.8825],
+            [-8.0904, -34.8818],
+            [-8.0970, -34.8842],
+            [-8.1075, -34.8888],
+            [-8.115278, -34.891944],
+            [-8.1210, -34.8945],
+            [-8.1265, -34.8970],
+            [-8.1325, -34.8998],
+            [-8.1385, -34.9025],
+            [-8.1430, -34.9045],
+            [-8.146667, -34.905833]
+          ],
+          altPath: [
+            [-8.0864, -34.8946],
+            [-8.0885, -34.8958],
+            [-8.0965, -34.8992],
+            [-8.1065, -34.9023],
+            [-8.1145, -34.9025],
+            [-8.1220, -34.9040],
+            [-8.1300, -34.9062],
+            [-8.1380, -34.9080],
+            [-8.1440, -34.9095],
+            [-8.1460, -34.9075],
+            [-8.146667, -34.905833]
+          ]
+        },
+        'REC-80': {
+          name: 'Praia do Pina (REC-80)',
+          destCoord: [-8.090383, -34.880839],
+          dist: '1,8 km',
+          time: '4 - 6 min',
+          mainDesc: 'Rota Principal (Av. Eng. Antônio de Góes)',
+          altDesc: 'Alternativa (R. Capitão Temudo)',
+          mainPath: [
+            [-8.0864, -34.8946],
+            [-8.0868, -34.8905],
+            [-8.0875, -34.8872],
+            [-8.0882, -34.8845],
+            [-8.0892, -34.8825],
+            [-8.090383, -34.880839]
+          ],
+          altPath: [
+            [-8.0864, -34.8946],
+            [-8.0852, -34.8920],
+            [-8.0860, -34.8875],
+            [-8.0880, -34.8835],
+            [-8.090383, -34.880839]
+          ]
+        }
+      };
+
+      function drawStandaloneRoute(code) {
+        currentRouteCode = code;
+        standaloneRouteGroup.clearLayers();
+        const cfg = ROUTES_CONFIG[code] || ROUTES_CONFIG['REC-50'];
+
+        // Rota Alternativa (Via Mangue)
+        L.polyline(cfg.altPath, {
+          color: '#60a5fa',
+          weight: 5,
+          opacity: 0.7,
+          dashArray: '6, 8',
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(standaloneRouteGroup).bindTooltip(`<b>${cfg.altDesc}</b>`, { sticky: true });
+
+        // Rota Principal (Av. Boa Viagem)
+        L.polyline(cfg.mainPath, {
+          color: '#1d4ed8',
+          weight: 8,
+          opacity: 0.35,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(standaloneRouteGroup);
+
+        L.polyline(cfg.mainPath, {
+          color: '#2563eb',
+          weight: 5.5,
+          opacity: 0.95,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(standaloneRouteGroup).bindTooltip(`<b>${cfg.mainDesc}</b><br>${cfg.dist} • ${cfg.time}`, { sticky: true });
+
+        // Ponto de Partida
+        const startHtml = `
+          <div style="width: 22px; height: 22px; background: #2563eb; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 0 10px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;">
+            <div style="width: 6px; height: 6px; background: #ffffff; border-radius: 50%;"></div>
+          </div>
+        `;
+        L.marker([-8.0864, -34.8946], {
+          icon: L.divIcon({ className: 'custom-route-start-pin', html: startHtml, iconSize: [22, 22], iconAnchor: [11, 11] })
+        }).addTo(standaloneRouteGroup).bindPopup('<b>Ponto de Partida</b><br>Shopping RioMar Recife');
+
+        // Ponto de Destino
+        const destHtml = `
+          <div style="background: #15803d; color: #ffffff; padding: 4px 10px; border-radius: 12px; font-weight: 800; font-size: 11px; border: 2px solid #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.4); white-space: nowrap; display: flex; align-items: center; gap: 5px;">
+            <i class="fa-solid fa-flag-checkered"></i> <span>${code}</span>
+          </div>
+        `;
+        L.marker(cfg.destCoord, {
+          icon: L.divIcon({ className: 'custom-route-dest-pin', html: destHtml, iconSize: [95, 26], iconAnchor: [47, 30] })
+        }).addTo(standaloneRouteGroup).bindPopup(`<b>${cfg.name}</b><br>Distância: <b>${cfg.dist}</b><br>Tempo estimado: <b>${cfg.time}</b>`);
+
+        map.flyToBounds(standaloneRouteGroup.getBounds().pad(0.25), { duration: 1.2 });
+      }
+
+      function showCenterView(viewName) {
+        paneMap.classList.remove('active');
+        paneRec.classList.remove('active');
+        if (paneRanking) paneRanking.classList.remove('active');
+        if (panePoluicao) panePoluicao.classList.remove('active');
+        btnRightRec.classList.remove('active');
+        if (btnRightPoluicao) btnRightPoluicao.classList.remove('active');
+        btnStatusAtual.classList.remove('active');
+        if (btnTopRanking) btnTopRanking.classList.remove('active');
+        if (btnTopIrLocal) btnTopIrLocal.classList.remove('active');
+
+        if (viewName === 'recomendacoes') {
+          paneRec.classList.add('active');
+          btnRightRec.classList.add('active');
+          if (panelIrLocal) panelIrLocal.style.display = 'none';
+          if (tableBottomRight) tableBottomRight.style.display = 'none';
+        } else if (viewName === 'poluicao') {
+          if (panePoluicao) panePoluicao.classList.add('active');
+          if (btnRightPoluicao) btnRightPoluicao.classList.add('active');
+          if (panelIrLocal) panelIrLocal.style.display = 'none';
+          if (tableBottomRight) tableBottomRight.style.display = 'none';
+          const inputAssunto = document.getElementById('std-poluicao-assunto');
+          if (inputAssunto) setTimeout(() => inputAssunto.focus(), 100);
+        } else if (viewName === 'ranking') {
+          if (paneRanking) paneRanking.classList.add('active');
+          if (btnTopRanking) btnTopRanking.classList.add('active');
+          if (panelIrLocal) panelIrLocal.style.display = 'none';
+          if (tableBottomRight) tableBottomRight.style.display = 'none';
+        } else if (viewName === 'ir-local') {
+          paneMap.classList.add('active');
+          if (btnTopIrLocal) btnTopIrLocal.classList.add('active');
+          if (panelIrLocal) panelIrLocal.style.display = 'flex';
+          if (tableBottomRight) tableBottomRight.style.display = 'none';
+          setTimeout(() => {
+            map.invalidateSize();
+            drawStandaloneRoute(currentRouteCode || 'REC-50');
+          }, 100);
+        } else {
+          // Status Atual (Mapa Padrão)
+          paneMap.classList.add('active');
+          btnStatusAtual.classList.add('active');
+          if (panelIrLocal) panelIrLocal.style.display = 'none';
+          if (tableBottomRight) tableBottomRight.style.display = 'block';
+          if (standaloneRouteGroup) standaloneRouteGroup.clearLayers();
+          setTimeout(() => {
+            map.invalidateSize();
+          }, 100);
+        }
+      }
+
+      // 5. DADOS E INTERATIVIDADE DO RANKING DE PRAIAS (Conforme Imagem Oficial)
+      const rankingDataByYear = {
+        2021: [
+          { pos: '1º', code: 'REC-50', name: 'Boa Viagem - Posto 8', pct: 80 },
+          { pos: '2º', code: 'REC-10', name: 'Boa Viagem - Posto 15', pct: 45 },
+          { pos: '3º', code: 'REC-80', name: 'Praia do Pina', pct: 2 }
+        ],
+        2022: [
+          { pos: '1º', code: 'REC-10', name: 'Boa Viagem - Posto 15', pct: 78 },
+          { pos: '2º', code: 'REC-50', name: 'Boa Viagem - Posto 8', pct: 74 },
+          { pos: '3º', code: 'REC-80', name: 'Praia do Pina', pct: 12 }
+        ],
+        2023: [
+          { pos: '1º', code: 'REC-50', name: 'Boa Viagem - Posto 8', pct: 82 },
+          { pos: '2º', code: 'REC-10', name: 'Boa Viagem - Posto 15', pct: 65 },
+          { pos: '3º', code: 'REC-80', name: 'Praia do Pina', pct: 18 }
+        ],
+        2024: [
+          { pos: '1º', code: 'REC-10', name: 'Boa Viagem - Posto 15', pct: 85 },
+          { pos: '2º', code: 'REC-50', name: 'Boa Viagem - Posto 8', pct: 79 },
+          { pos: '3º', code: 'REC-80', name: 'Praia do Pina', pct: 24 }
+        ],
+        2025: [
+          { pos: '1º', code: 'REC-50', name: 'Boa Viagem - Posto 8', pct: 86 },
+          { pos: '2º', code: 'REC-10', name: 'Boa Viagem - Posto 15', pct: 72 },
+          { pos: '3º', code: 'REC-80', name: 'Praia do Pina', pct: 31 }
+        ],
+        2026: [
+          { pos: '1º', code: 'REC-50', name: 'Boa Viagem - Posto 8', pct: 88 },
+          { pos: '2º', code: 'REC-10', name: 'Boa Viagem - Posto 15', pct: 75 },
+          { pos: '3º', code: 'REC-80', name: 'Praia do Pina', pct: 35 }
+        ]
+      };
+
+      function updateStandaloneRanking(ano) {
+        const container = document.getElementById('standalone-ranking-bars');
+        if (!container) return;
+        const items = rankingDataByYear[ano] || rankingDataByYear[2021];
+        container.innerHTML = items.map(item => `
+          <div class="ranking-row-item" data-code="${item.code}" title="Clique para ver no mapa">
+            <div class="ranking-pos-num">${item.pos}</div>
+            <div class="ranking-point-info">
+              <span class="ranking-point-code">${item.code}</span>
+              <span class="ranking-point-sub">(Ponto de Monitoramento)</span>
+            </div>
+            <div class="ranking-bar-track">
+              <div class="ranking-bar-fill" style="width: ${item.pct}%; ${item.pct <= 2 ? 'min-width: 8px;' : ''}"></div>
+            </div>
+            <div class="ranking-pct-val">${item.pct}%</div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.ranking-row-item').forEach(row => {
+          row.onclick = () => {
+            const code = row.dataset.code;
+            showCenterView('map');
+            const found = markers.find(m => m.props && m.props.Codigo === code);
+            if (found) {
+              map.flyTo(found.latLng, 16, { duration: 1.2 });
+              setTimeout(() => found.marker.openPopup(), 600);
+            }
+          };
+        });
+      }
+
+      const selStandaloneYear = document.getElementById('select-standalone-ranking-year');
+      if (selStandaloneYear) {
+        selStandaloneYear.addEventListener('change', () => {
+          updateStandaloneRanking(parseInt(selStandaloneYear.value, 10));
+        });
+      }
+
+      // Ao clicar em RANKING DAS PRAIAS no topo (destaque na imagem)
+      if (btnTopRanking) {
+        btnTopRanking.addEventListener('click', () => {
+          showCenterView('ranking');
+          const ano = selStandaloneYear ? parseInt(selStandaloneYear.value, 10) : 2021;
+          updateStandaloneRanking(ano);
+        });
+      }
+
+      // Ao clicar em IR AO LOCAL no topo (destaque na imagem)
+      if (btnTopIrLocal) {
+        btnTopIrLocal.addEventListener('click', () => {
+          showCenterView('ir-local');
+        });
+      }
+
+      // Eventos dos cards de pontos em Ir ao Local
+      const standaloneCards = document.querySelectorAll('#standalone-points-container .ir-local-point-card');
+      standaloneCards.forEach(card => {
+        card.onclick = () => {
+          standaloneCards.forEach(c => c.classList.remove('active'));
+          card.classList.add('active');
+          const code = card.dataset.code;
+          drawStandaloneRoute(code);
+        };
+      });
+
+      const btnStandaloneGerar = document.getElementById('btn-standalone-gerar-roteiro');
+      if (btnStandaloneGerar) {
+        btnStandaloneGerar.onclick = () => {
+          drawStandaloneRoute(currentRouteCode || 'REC-50');
+        };
+      }
+
+      // Clique no botão RECOMENDAÇÕES da coluna direita
+      btnRightRec.addEventListener('click', () => {
+        const isRecActive = paneRec.classList.contains('active');
+        if (isRecActive) {
+          // Se já estiver aberto, volta ao mapa
+          showCenterView('map');
+        } else {
+          showCenterView('recomendacoes');
+          showRecCard('cprh'); // Abre na primeira opção: CPRH
+        }
+      });
+
+      // Clique em STATUS ATUAL volta ao mapa
+      btnStatusAtual.addEventListener('click', () => {
+        showCenterView('map');
+      });
+
+      // Botão RECIFE centraliza e dá zoom nas praias
+      function zoomPraiasRecife() {
+        showCenterView('map');
+        if (markers.length > 0) {
+          const group = L.featureGroup(markers.map(m => m.marker));
+          map.fitBounds(group.getBounds().pad(0.35));
+        } else {
+          map.setView([-8.118, -34.892], 13);
+        }
+      }
+
+      document.getElementById('btn-left-recife').addEventListener('click', zoomPraiasRecife);
+
+      // 6. TRANSIÇÃO ENTRE AS DUAS OPÇÕES DE RECOMENDAÇÕES (CPRH e CEMIT)
+      const viewCprh = document.getElementById('rec-view-cprh');
+      const viewCemit = document.getElementById('rec-view-cemit');
+      const btnGotoCemit = document.getElementById('btn-goto-cemit');
+      const btnGotoCprh = document.getElementById('btn-goto-cprh');
+
+      function showRecCard(opt) {
+        if (opt === 'cemit') {
+          viewCprh.classList.remove('active');
+          viewCemit.classList.add('active');
+        } else {
+          viewCemit.classList.remove('active');
+          viewCprh.classList.add('active');
+        }
+      }
+
+      // No primeiro (CPRH): botão vermelho "Avançar" -> vai para o segundo (CEMIT)
+      btnGotoCemit.addEventListener('click', () => {
+        showRecCard('cemit');
+      });
+
+      // No segundo (CEMIT): botão azul marinho "Voltar" -> volta para o primeiro (CPRH)
+      btnGotoCprh.addEventListener('click', () => {
+        showRecCard('cprh');
+      });
+
+      // Botões adicionais com ações práticas amigáveis
+      document.getElementById('btn-top-tabua-mares').addEventListener('click', () => {
+        window.location.href = 'index.html#clima-mares';
+      });
+
+      document.getElementById('btn-right-previsao').addEventListener('click', () => {
+        window.location.href = 'index.html#clima-mares';
+      });
+
+      // Clique no botão REPORTAR POLUIÇÃO da coluna direita
+      btnRightPoluicao.addEventListener('click', () => {
+        const isPolActive = panePoluicao && panePoluicao.classList.contains('active');
+        if (isPolActive) {
+          showCenterView('map');
+        } else {
+          showCenterView('poluicao');
+        }
+      });
+
+      // Interatividade do Formulário de Reportar Poluição Standalone
+      const stdForm = document.getElementById('form-standalone-poluicao');
+      const stdDropzone = document.getElementById('std-poluicao-dropzone');
+      const stdFileInput = document.getElementById('std-poluicao-file-input');
+      const stdFilesListSpan = document.getElementById('std-poluicao-files-list');
+      const stdPhoneInput = document.getElementById('std-poluicao-telefone');
+      const stdSuccessCard = document.getElementById('std-poluicao-success-message');
+      const stdBtnNova = document.getElementById('btn-std-nova-denuncia');
+      const stdProtocolEl = document.getElementById('std-poluicao-protocol-number');
+
+      let stdAttachedFiles = [];
+
+      // Máscara de telefone: (XX) XXXXX-XXXX
+      if (stdPhoneInput) {
+        stdPhoneInput.addEventListener('input', (e) => {
+          let val = e.target.value.replace(/\D/g, '');
+          if (val.length > 11) val = val.substring(0, 11);
+          if (val.length > 6) {
+            val = `(${val.substring(0, 2)}) ${val.substring(2, 7)}-${val.substring(7)}`;
+          } else if (val.length > 2) {
+            val = `(${val.substring(0, 2)}) ${val.substring(2)}`;
+          } else if (val.length > 0) {
+            val = `(${val}`;
+          }
+          e.target.value = val;
+        });
+      }
+
+      // Dropzone e anexos
+      const updateStdFileListUI = () => {
+        if (!stdFilesListSpan) return;
+        if (stdAttachedFiles.length === 0) {
+          stdFilesListSpan.innerHTML = '(nenhum)';
+          return;
+        }
+        stdFilesListSpan.innerHTML = stdAttachedFiles.map((file, idx) => `
+          <span style="display: inline-flex; align-items: center; gap: 5px; background: #e0f2fe; color: #0369a1; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-size: 10.5px; margin: 2px 3px 2px 0;">
+            <i class="fa-solid fa-paperclip"></i>
+            <span>${file.name} (${(file.size / 1024).toFixed(0)} KB)</span>
+            <button type="button" data-std-file-idx="${idx}" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 12px; line-height: 1; padding: 0 2px;">&times;</button>
+          </span>
+        `).join('');
+
+        stdFilesListSpan.querySelectorAll('button[data-std-file-idx]').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const idx = parseInt(btn.dataset.stdFileIdx, 10);
+            stdAttachedFiles.splice(idx, 1);
+            updateStdFileListUI();
+          };
+        });
+      };
+
+      if (stdDropzone && stdFileInput) {
+        stdDropzone.onclick = () => stdFileInput.click();
+
+        stdFileInput.onchange = (e) => {
+          if (e.target.files) {
+            Array.from(e.target.files).forEach(f => stdAttachedFiles.push(f));
+            updateStdFileListUI();
+          }
+        };
+
+        stdDropzone.ondragover = (e) => {
+          e.preventDefault();
+          stdDropzone.classList.add('dragover');
+        };
+
+        stdDropzone.ondragleave = () => {
+          stdDropzone.classList.remove('dragover');
+        };
+
+        stdDropzone.ondrop = (e) => {
+          e.preventDefault();
+          stdDropzone.classList.remove('dragover');
+          if (e.dataTransfer && e.dataTransfer.files) {
+            Array.from(e.dataTransfer.files).forEach(f => stdAttachedFiles.push(f));
+            updateStdFileListUI();
+          }
+        };
+      }
+
+      // Envio de formulário com geração de protocolo
+      if (stdForm) {
+        stdForm.onsubmit = (e) => {
+          e.preventDefault();
+          const assunto = document.getElementById('std-poluicao-assunto');
+          const descricao = document.getElementById('std-poluicao-descricao');
+
+          if (!assunto || !assunto.value.trim()) {
+            alert('Por favor, informe o assunto da denúncia.');
+            if (assunto) assunto.focus();
+            return;
+          }
+
+          if (!descricao || !descricao.value.trim()) {
+            alert('Por favor, descreva os detalhes da ocorrência.');
+            if (descricao) descricao.focus();
+            return;
+          }
+
+          const randomNum = Math.floor(10000 + Math.random() * 90000);
+          const protocol = `#PE-2026-${randomNum}`;
+
+          if (stdProtocolEl) {
+            stdProtocolEl.textContent = protocol;
+          }
+
+          stdForm.style.display = 'none';
+          if (stdSuccessCard) {
+            stdSuccessCard.style.display = 'block';
+            stdSuccessCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        };
+      }
+
+      // Nova denúncia (Reset)
+      if (stdBtnNova) {
+        stdBtnNova.onclick = () => {
+          if (stdForm) {
+            stdForm.reset();
+            stdForm.style.display = 'flex';
+          }
+          stdAttachedFiles = [];
+          updateStdFileListUI();
+          if (stdSuccessCard) {
+            stdSuccessCard.style.display = 'none';
+          }
+        };
+      }
+
+      document.getElementById('btn-right-risco').addEventListener('click', () => {
+        showCenterView('recomendacoes');
+        showRecCard('cemit'); // Abre direto nas recomendações do CEMIT sobre tubarões
+      });
+
+      const btnStdVerAreas = document.getElementById('btn-std-ver-areas-tubarao');
+      if (btnStdVerAreas) {
+        btnStdVerAreas.addEventListener('click', () => {
+          showCenterView('map');
+          if (checkStdShark && !checkStdShark.checked) {
+            checkStdShark.checked = true;
+          }
+          if (!map.hasLayer(sharkRiskGroup)) {
+            sharkRiskGroup.addTo(map);
+          }
+          setTimeout(() => {
+            if (sharkRiskGroup.getBounds && sharkRiskGroup.getBounds().isValid()) {
+              map.flyToBounds(sharkRiskGroup.getBounds(), { padding: [35, 35], duration: 1.1 });
+            }
+          }, 120);
+        });
+      }
+
+      btnStatusMensal.addEventListener('click', () => {
+        window.location.href = 'index.html#status-mensal';
+      });
+
+      btnStatusAnual.addEventListener('click', () => {
+        window.location.href = 'index.html#status-anual';
+      });
+
+      // 7. SINCRONIZAÇÃO CONTÍNUA EM TEMPO REAL (RELÓGIO, CLIMA AO VIVO E DADOS)
+      let stdDataVersion = null;
+      const updateStdRealtimeClock = () => {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('pt-BR');
+        const dateStr = now.toLocaleDateString('pt-BR');
+        const timeEl = document.getElementById('std-live-time');
+        const lastEl = document.getElementById('std-last-update');
+        if (timeEl) timeEl.textContent = timeStr;
+        if (lastEl) lastEl.textContent = `Última Atualização: ${dateStr} às ${timeStr} (Tempo Real)`;
+      };
+
+      const fetchStdLiveWeather = () => {
+        const weatherEl = document.getElementById('std-live-weather');
+        fetch('https://api.open-meteo.com/v1/forecast?latitude=-8.0476&longitude=-34.8770&current=temperature_2m,wind_speed_10m&timezone=America%2FRecife')
+          .then(res => (res.ok ? res.json() : null))
+          .then(d => {
+            if (d && d.current && weatherEl) {
+              weatherEl.innerHTML = `• Recife agora: <b>${Math.round(d.current.temperature_2m)}°C</b> | Vento: <b>${Math.round(d.current.wind_speed_10m)} km/h</b>`;
+            }
+          })
+          .catch(() => {});
+      };
+
+      updateStdRealtimeClock();
+      fetchStdLiveWeather();
+
+      setInterval(() => {
+        updateStdRealtimeClock();
+        if (window.location.protocol.startsWith('http')) {
+          fetch(`/api/live-state?t=${Date.now()}`, { cache: 'no-store' })
+            .then(res => (res.ok ? res.json() : null))
+            .then(state => {
+              if (!state || !state.data_version) return;
+              if (stdDataVersion && stdDataVersion !== state.data_version) {
+                window.location.reload();
+              }
+              stdDataVersion = state.data_version;
+            })
+            .catch(() => {});
+        }
+      }, 30000);
+
+      setInterval(fetchStdLiveWeather, 180000);
+    });
+  </script>
+</body>
+</html>

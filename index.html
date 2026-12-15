@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Geoportal Pernambuco | WebGIS Interativo</title>
+  <meta name="description" content="Geoportal WebQGIS Interativo de Pernambuco - Malha Municipal 2025 (IBGE) e Município do Recife com mapas de fundo e ferramentas de análise espacial.">
+
+  <!-- Fontes do Google (Inter & JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome Ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Leaflet CSS (Local com fallback CDN) -->
+  <link rel="stylesheet" href="lib/leaflet.css">
+
+  <!-- Estilos Customizados do Geoportal -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+</head>
+<body>
+
+  <div id="app-container">
+
+    <!-- ====================================================================
+         CABEÇALHO SUPERIOR (HEADER)
+         ==================================================================== -->
+    <header class="geoportal-header">
+      <div class="brand-section">
+        <div class="brand-icon" title="Geoportal Pernambuco">
+          <i class="fa-solid fa-earth-americas"></i>
+        </div>
+        <div class="brand-titles">
+          <div class="brand-title">
+            GEOPORTAL PERNAMBUCO
+            <span class="badge-tag">WebGIS 2025</span>
+          </div>
+          <div class="brand-subtitle">
+            Sistema de Informações Geográficas • Malha Municipal IBGE
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Busca Rápida de Municípios -->
+      <div class="header-search-container">
+        <i class="fa-solid fa-magnifying-glass search-icon-left"></i>
+        <input type="text" id="header-search-input" class="header-search-input" placeholder="Buscar município, código IBGE ou região..." autocomplete="off">
+        <button id="search-clear-btn" class="search-clear-btn" title="Limpar busca">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div id="search-results-dropdown" class="search-results-dropdown"></div>
+      </div>
+
+      <!-- Ações do Cabeçalho -->
+      <div class="header-actions">
+        <button id="btn-header-manual" class="btn-header btn-header-manual" title="Abrir Manual Passo a Passo do Dashboard">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Manual</span>
+        </button>
+        <button id="btn-header-balneabilidade" class="btn-header btn-header-highlight" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(14, 165, 233, 0.2)); border-color: #10b981; color: #10b981;" title="Enquadrar Praias Monitoradas (Balneabilidade Recife)">
+          <i class="fa-solid fa-flag" style="color: #10b981;"></i>
+          <span>Balneabilidade Recife</span>
+        </button>
+        <button id="btn-header-weather-tides" class="btn-header btn-header-highlight" title="Abrir Painel Completo de Clima e Marés">
+          <i class="fa-solid fa-cloud-sun-rain" style="color: #38bdf8;"></i>
+          <span>Clima e Marés</span>
+        </button>
+        <button id="btn-header-table" class="btn-header" title="Abrir Tabela de Atributos">
+          <i class="fa-solid fa-table-list"></i>
+          <span>Tabela</span>
+        </button>
+        <button id="btn-header-export" class="btn-header" title="Exportar Imagem do Mapa">
+          <i class="fa-solid fa-camera"></i>
+          <span>Exportar</span>
+        </button>
+        <button id="btn-toggle-theme" class="btn-header" title="Alternar Modo Escuro / Claro">
+          <i class="fa-solid fa-sun"></i>
+          <span>Tema</span>
+        </button>
+        <button id="btn-header-about" class="btn-header" title="Sobre o Geoportal">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>Sobre</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         LAYOUT PRINCIPAL (SIDEBAR + MAPA)
+         ==================================================================== -->
+    <main class="main-layout">
+
+      <!-- ==================================================================
+           PAINEL LATERAL (SIDEBAR)
+           ================================================================== -->
+      <aside id="geoportal-sidebar" class="geoportal-sidebar">
+
+        <!-- Abas de Navegação da Barra Lateral -->
+        <nav class="sidebar-tabs">
+          <button class="sidebar-tab-btn" data-tab="layers" title="Camadas e Simbologia">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>Camadas</span>
+          </button>
+          <button class="sidebar-tab-btn" data-tab="basemaps" title="Mapas de Fundo">
+            <i class="fa-solid fa-map"></i>
+            <span>Fundos</span>
+          </button>
+          <button class="sidebar-tab-btn active" data-tab="dashboard" title="Painel de Balneabilidade e Estatísticas">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Análise</span>
+          </button>
+          <button class="sidebar-tab-btn" data-tab="tools" title="Ferramentas Espaciais">
+            <i class="fa-solid fa-ruler-combined"></i>
+            <span>Medição</span>
+          </button>
+        </nav>
+
+        <!-- Conteúdo das Abas -->
+        <div class="sidebar-content">
+
+          <!-- ABA 1: GERENCIAMENTO DE CAMADAS (TOC) -->
+          <div id="tab-layers" class="tab-pane">
+
+            <!-- Camadas da Pasta de Municípios -->
+            <div class="panel-section">
+              <div class="panel-section-title">
+                <span><i class="fa-solid fa-draw-polygon"></i> Camadas Vetoriais</span>
+                <span style="font-size: 10px; color: var(--text-muted); font-weight: normal;">C:\...\municipios</span>
+              </div>
+
+              <!-- Camada 1: Municípios de Pernambuco 2025 -->
+              <div class="layer-card">
+                <div class="layer-header-row">
+                  <div class="layer-title-wrap">
+                    <input type="checkbox" id="check-layer-municipios" class="custom-checkbox">
+                    <label for="check-layer-municipios" class="layer-name">Municípios de PE</label>
+                  </div>
+                  <div class="layer-actions-quick">
+                    <span id="badge-count-municipios" class="layer-count-badge">185 feições</span>
+                    <button id="btn-zoom-municipios" class="btn-icon-sm" title="Enquadrar Pernambuco">
+                      <i class="fa-solid fa-expand"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Controle de Opacidade -->
+                <div class="slider-control-row">
+                  <span>Opacidade:</span>
+                  <input type="range" id="slider-opacity-municipios" class="custom-range" min="0" max="100" value="85">
+                </div>
+
+                <!-- Estilização Temática -->
+                <div class="layer-thematic-row">
+                  <span class="form-label-xs">Estilo Temático:</span>
+                  <select id="select-thematic-municipios" class="custom-select">
+                    <option value="default">Padrão (Azul Institucional)</option>
+                    <option value="rgint">Por Região Intermediária (IBGE)</option>
+                    <option value="area">Coroplético por Área (km²)</option>
+                    <option value="outline">Apenas Limites (Transparente)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Camada 2: Limite do Recife (Capital) -->
+              <div class="layer-card">
+                <div class="layer-header-row">
+                  <div class="layer-title-wrap">
+                    <input type="checkbox" id="check-layer-recife" class="custom-checkbox">
+                    <label for="check-layer-recife" class="layer-name">Recife (Capital)</label>
+                  </div>
+                  <div class="layer-actions-quick">
+                    <span class="layer-count-badge" style="color: #f59e0b;">recife.geojson</span>
+                    <button id="btn-zoom-recife" class="btn-icon-sm" title="Dar zoom no Recife">
+                      <i class="fa-solid fa-crosshairs"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="slider-control-row">
+                  <span>Opacidade:</span>
+                  <input type="range" id="slider-opacity-recife" class="custom-range" min="0" max="100" value="90">
+                </div>
+              </div>
+
+              <!-- Camada 3: Bairros do Recife -->
+              <div class="layer-card">
+                <div class="layer-header-row">
+                  <div class="layer-title-wrap">
+                    <input type="checkbox" id="check-layer-bairros" class="custom-checkbox">
+                    <label for="check-layer-bairros" class="layer-name">Bairros do Recife</label>
+                  </div>
+                  <div class="layer-actions-quick">
+                    <span id="badge-count-bairros" class="layer-count-badge">94 bairros</span>
+                    <button id="btn-zoom-bairros" class="btn-icon-sm" title="Zoom nos Bairros">
+                      <i class="fa-solid fa-magnifying-glass-location"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="slider-control-row">
+                  <span>Opacidade:</span>
+                  <input type="range" id="slider-opacity-bairros" class="custom-range" min="0" max="100" value="70">
+                </div>
+              </div>
+
+              <!-- Camada 4: Boa Viagem -->
+              <div class="layer-card">
+                <div class="layer-header-row">
+                  <div class="layer-title-wrap">
+                    <input type="checkbox" id="check-layer-boa-viagem" class="custom-checkbox">
+                    <label for="check-layer-boa-viagem" class="layer-name" style="color: #10b981;">Boa Viagem</label>
+                  </div>
+                  <div class="layer-actions-quick">
+                    <span class="layer-count-badge" style="color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4);">8,34 km²</span>
+                    <button id="btn-zoom-boa-viagem" class="btn-icon-sm" title="Dar zoom em Boa Viagem">
+                      <i class="fa-solid fa-crosshairs"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="slider-control-row">
+                  <span>Opacidade:</span>
+                  <input type="range" id="slider-opacity-boa-viagem" class="custom-range" min="0" max="100" value="85">
+                </div>
+              </div>
+
+              <!-- Camada 5: Pina -->
+              <div class="layer-card">
+                <div class="layer-header-row">
+                  <div class="layer-title-wrap">
+                    <input type="checkbox" id="check-layer-pina" class="custom-checkbox">
+                    <label for="check-layer-pina" class="layer-name" style="color: #f43f5e;">Pina</label>
+                  </div>
+                  <div class="layer-actions-quick">
+                    <span class="layer-count-badge" style="color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.4);">6,63 km²</span>
+                    <button id="btn-zoom-pina" class="btn-icon-sm" title="Dar zoom no Pina">
+                      <i class="fa-solid fa-crosshairs"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="slider-control-row">
+                  <span>Opacidade:</span>
+                  <input type="range" id="slider-opacity-pina" class="custom-range" min="0" max="100" value="85">
+                </div>
+              </div>
+
+              <!-- Camada 6: Clima e Marés (Pernambuco) - Conjunta -->
+              <div class="layer-card">
+                <div class="layer-header-row">
+                  <div class="layer-title-wrap">
+                    <input type="checkbox" id="check-layer-weather-tides" class="custom-checkbox">
+                    <label for="check-layer-weather-tides" class="layer-name" style="color: #38bdf8; font-weight: 600;">
+                      <i class="fa-solid fa-cloud-sun-rain"></i> Clima e Marés (PE)
+                    </label>
+                  </div>
+                  <div class="layer-actions-quick">
+                    <span class="layer-count-badge" style="color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);">Tempo Real</span>
+                    <button id="btn-zoom-weather-tides" class="btn-icon-sm" title="Enquadrar Estações de Clima e Portos de PE">
+                      <i class="fa-solid fa-crosshairs"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="slider-control-row">
+                  <span>Opacidade:</span>
+                  <input type="range" id="slider-opacity-weather-tides" class="custom-range" min="0" max="100" value="95">
+                </div>
+
+                <div class="layer-thematic-row" style="flex-direction: column; align-items: stretch; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border-color);">
+                  <div style="display: flex; justify-content: space-between; font-size: 11px;">
+                    <span id="card-weather-quick-text"><i class="fa-solid fa-cloud-sun" style="color: #fbbf24;"></i> Recife: <b>30°C</b></span>
+                    <span id="card-tide-quick-text"><i class="fa-solid fa-water" style="color: #38bdf8;"></i> Maré: <b>2.40m</b> (Preia-mar)</span>
+                  </div>
+                  <button id="btn-card-open-weather-modal" class="btn-header" style="height: 26px; justify-content: center; font-size: 11px; width: 100%; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+                    <i class="fa-solid fa-chart-line"></i> Abrir Painel Completo de Clima & Marés
+                  </button>
+                </div>
+              </div>
+
+              <!-- Camada 7: Balneabilidade das Praias (Recife) -->
+              <div class="layer-card" id="layer-card-balneabilidade">
+                <div class="layer-header-row">
+                  <div class="layer-title-wrap">
+                    <input type="checkbox" id="check-layer-balneabilidade" class="custom-checkbox" checked>
+                    <label for="check-layer-balneabilidade" class="layer-name" style="color: #10b981; font-weight: 700;">
+                      <i class="fa-solid fa-flag"></i> Balneabilidade Praias (Recife)
+                    </label>
+                  </div>
+                  <div class="layer-actions-quick">
+                    <span class="layer-count-badge" style="color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4);">3 Pontos</span>
+                    <button id="btn-zoom-balneabilidade" class="btn-icon-sm" title="Dar zoom nas praias monitoradas">
+                      <i class="fa-solid fa-crosshairs"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="slider-control-row">
+                  <span>Opacidade:</span>
+                  <input type="range" id="slider-opacity-balneabilidade" class="custom-range" min="0" max="100" value="100">
+                </div>
+
+                <!-- Pontos Monitorados com Nomes na Própria Camada -->
+                <div class="balneabilidade-layer-section">
+                  <div class="balneabilidade-section-title">
+                    <i class="fa-solid fa-location-dot" style="color: var(--accent);"></i>
+                    <span>Pontos Monitorados</span>
+                  </div>
+                  <div class="balneabilidade-points-interactive-list">
+                    <div class="balneabilidade-point-item point-impropria" data-code="REC-80" title="Clique para focar na Praia do Pina">
+                      <div class="point-item-left">
+                        <img src="img/bandeira_impropria.png" width="16" height="16" alt="Imprópria" class="flag-icon-mini">
+                        <span class="point-item-name">Praia do Pina</span>
+                      </div>
+                      <span class="badge-status-tag impropria">Imprópria</span>
+                    </div>
+                    <div class="balneabilidade-point-item point-propria" data-code="REC-50" title="Clique para focar em Boa Viagem Posto 8">
+                      <div class="point-item-left">
+                        <img src="img/bandeira_propria.png" width="16" height="16" alt="Própria" class="flag-icon-mini">
+                        <span class="point-item-name">Boa Viagem - Posto 8</span>
+                      </div>
+                      <span class="badge-status-tag propria">Própria</span>
+                    </div>
+                    <div class="balneabilidade-point-item point-propria" data-code="REC-10" title="Clique para focar em Boa Viagem Posto 15">
+                      <div class="point-item-left">
+                        <img src="img/bandeira_propria.png" width="16" height="16" alt="Própria" class="flag-icon-mini">
+                        <span class="point-item-name">Boa Viagem - Posto 15</span>
+                      </div>
+                      <span class="badge-status-tag propria">Própria</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Classificação com Gráfico (Igual na Foto) -->
+                <div class="balneabilidade-layer-section">
+                  <div class="balneabilidade-section-title">
+                    <i class="fa-solid fa-chart-pie" style="color: #10b981;"></i>
+                    <span>Classificação das praias</span>
+                  </div>
+                  
+                  <!-- Gráfico de Pizza -->
+                  <div class="layer-chart-canvas-wrapper" style="height: 150px; position: relative; margin: 8px 0; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center;">
+                    <canvas id="chart-balneabilidade-layer-pie" width="150" height="135" style="max-height: 140px; max-width: 100%;"></canvas>
+                  </div>
+
+                  <!-- Legenda da Classificação -->
+                  <div class="balneabilidade-classif-box">
+                    <div style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 5px;">
+                      pontos_balneabilidade_recife
+                    </div>
+                    <div class="classif-legend-grid">
+                      <div class="classif-legend-row row-impropria" id="layer-filter-impropria" title="Ver Praias Impróprias">
+                        <img src="img/bandeira_impropria.png" width="16" height="16" alt="Imprópria">
+                        <span class="legend-text-label">Imprópria</span>
+                        <span class="legend-count-pill pill-impropria">1 (33.3%)</span>
+                      </div>
+                      <div class="classif-legend-row row-propria" id="layer-filter-propria" title="Ver Praias Próprias">
+                        <img src="img/bandeira_propria.png" width="16" height="16" alt="Própria">
+                        <span class="legend-text-label">Própria</span>
+                        <span class="legend-count-pill pill-propria">2 (66.7%)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- Camada 8: Delimitação de Área de Risco - Ataques de Tubarão (CEMIT) -->
+              <div class="layer-card" id="layer-card-shark-risk" style="border-color: rgba(239, 68, 68, 0.38);">
+                <div class="layer-header-row">
+                  <div class="layer-title-wrap">
+                    <input type="checkbox" id="check-layer-shark-risk" class="custom-checkbox">
+                    <label for="check-layer-shark-risk" class="layer-name" style="color: #f87171; font-weight: 700;">
+                      <i class="fa-solid fa-triangle-exclamation"></i> Risco de Tubarões (CEMIT)
+                    </label>
+                  </div>
+                  <div class="layer-actions-quick">
+                    <span class="layer-count-badge" style="color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45);">3 Zonas</span>
+                    <button id="btn-zoom-shark-risk" class="btn-icon-sm" title="Enquadrar áreas delimitadas de ataque de tubarão">
+                      <i class="fa-solid fa-crosshairs"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="slider-control-row">
+                  <span>Opacidade:</span>
+                  <input type="range" id="slider-opacity-shark-risk" class="custom-range" min="0" max="100" value="85">
+                </div>
+
+                <div class="balneabilidade-layer-section">
+                  <div class="balneabilidade-section-title">
+                    <i class="fa-solid fa-draw-polygon" style="color: #f87171;"></i>
+                    <span>Delimitação por Ponto Monitorado</span>
+                  </div>
+                  <div class="balneabilidade-points-interactive-list">
+                    <div class="balneabilidade-point-item shark-zone-item" data-code="REC-80" title="Focar na área delimitada da Praia do Pina" style="background: rgba(234, 88, 12, 0.16); border: 1px solid rgba(234, 88, 12, 0.55);">
+                      <div class="point-item-left">
+                        <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#ea580c;border:1px dashed #fed7aa;"></span>
+                        <span class="point-item-name">REC-80 • Praia do Pina</span>
+                      </div>
+                      <span class="badge-status-tag" style="background: rgba(234, 88, 12, 0.25); color: #fdba74; border: 1px solid rgba(234, 88, 12, 0.6);">Risco Alto</span>
+                    </div>
+                    <div class="balneabilidade-point-item shark-zone-item" data-code="REC-50" title="Focar na área delimitada de Boa Viagem - Posto 8" style="background: rgba(249, 115, 22, 0.16); border: 1px solid rgba(249, 115, 22, 0.55);">
+                      <div class="point-item-left">
+                        <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#f97316;border:1px dashed #fed7aa;"></span>
+                        <span class="point-item-name">REC-50 • Posto 8</span>
+                      </div>
+                      <span class="badge-status-tag" style="background: rgba(249, 115, 22, 0.25); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.6);">Risco Alto</span>
+                    </div>
+                    <div class="balneabilidade-point-item shark-zone-item" data-code="REC-10" title="Focar na área delimitada de Boa Viagem - Posto 15" style="background: rgba(220, 38, 38, 0.20); border: 1px solid rgba(220, 38, 38, 0.65);">
+                      <div class="point-item-left">
+                        <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#dc2626;border:1px dashed #fecaca;"></span>
+                        <span class="point-item-name">REC-10 • Posto 15</span>
+                      </div>
+                      <span class="badge-status-tag" style="background: rgba(220, 38, 38, 0.28); color: #fca5a5; border: 1px solid rgba(220, 38, 38, 0.65);">Risco Crítico</span>
+                    </div>
+                  </div>
+                  <div style="font-size: 10px; color: var(--text-muted); margin-top: 6px; line-height: 1.35;">
+                    Faixa costeira delimitada (~600–720 m mar adentro) e perímetro de 500 m em cada ponto (Dec. PE nº 21.402/1999 e nº 40.923/2014).
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Legenda da Camada Ativa -->
+            <div class="panel-section">
+              <div class="panel-section-title">
+                <span><i class="fa-solid fa-list-check"></i> Legenda Dinâmica</span>
+              </div>
+              <div id="legend-content-body" style="display: flex; flex-direction: column; gap: 8px;">
+                <!-- Preenchido dinamicamente via JS -->
+              </div>
+            </div>
+
+            <!-- Adicionar Camada Customizada -->
+            <div class="panel-section" style="border-style: dashed; background: transparent; text-align: center;">
+              <div style="font-size: 11px; color: var(--text-muted);">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 20px; color: var(--accent); margin-bottom: 6px; display: block;"></i>
+                Arraste e solte arquivos <b>.GeoJSON</b> no mapa para carregar camadas adicionais a qualquer momento.
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ABA 2: MAPAS DE FUNDO (BASEMAPS) -->
+          <div id="tab-basemaps" class="tab-pane">
+            <div class="panel-section">
+              <div class="panel-section-title">
+                <span><i class="fa-solid fa-map-location-dot"></i> Seleção de Mapas de Fundo</span>
+              </div>
+              <p style="font-size: 11.5px; color: var(--text-muted); line-height: 1.4;">
+                Escolha entre 3 mapas de fundo principais (ruas, satélite em alta resolução e tema claro), com opções adicionais para topografia e contraste.
+              </p>
+
+              <div class="basemap-grid">
+
+                <!-- 1. OpenStreetMap Padrão -->
+                <div class="basemap-card active" data-basemap="osm">
+                  <div class="basemap-thumb" style="background: linear-gradient(135deg, #a7f3d0, #6ee7b7); display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-road" style="font-size: 24px; color: #047857;"></i>
+                  </div>
+                  <span class="basemap-name">OpenStreetMap (Ruas)</span>
+                  <div class="basemap-active-check"><i class="fa-solid fa-check"></i></div>
+                </div>
+
+                <!-- 2. Imagem de Satélite / Alta Resolução -->
+                <div class="basemap-card" data-basemap="satellite">
+                  <div class="basemap-thumb" style="background: linear-gradient(135deg, #1e293b, #0f172a); display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-satellite" style="font-size: 24px; color: #38bdf8;"></i>
+                  </div>
+                  <span class="basemap-name">Satélite (Alta Res.)</span>
+                  <div class="basemap-active-check"><i class="fa-solid fa-check"></i></div>
+                </div>
+
+                <!-- 3. CartoDB Positron (Claro / Minimalista) -->
+                <div class="basemap-card" data-basemap="positron">
+                  <div class="basemap-thumb" style="background: linear-gradient(135deg, #f8fafc, #e2e8f0); display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-sun" style="font-size: 24px; color: #64748b;"></i>
+                  </div>
+                  <span class="basemap-name">CartoDB Claro (Positron)</span>
+                  <div class="basemap-active-check"><i class="fa-solid fa-check"></i></div>
+                </div>
+
+                <!-- 4. CartoDB Dark Matter (Noturno) -->
+                <div class="basemap-card" data-basemap="dark">
+                  <div class="basemap-thumb" style="background: linear-gradient(135deg, #090d16, #1e293b); display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-moon" style="font-size: 24px; color: #94a3b8;"></i>
+                  </div>
+                  <span class="basemap-name">CartoDB Escuro</span>
+                  <div class="basemap-active-check"><i class="fa-solid fa-check"></i></div>
+                </div>
+
+                <!-- 5. OpenTopoMap (Relevo & Topografia) -->
+                <div class="basemap-card" data-basemap="topo">
+                  <div class="basemap-thumb" style="background: linear-gradient(135deg, #fed7aa, #fdba74); display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-mountain" style="font-size: 24px; color: #c2410c;"></i>
+                  </div>
+                  <span class="basemap-name">Topografia & Relevo</span>
+                  <div class="basemap-active-check"><i class="fa-solid fa-check"></i></div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA 3: BALNEABILIDADE & ANÁLISE (STATUS MENSAL E STATUS ANUAL) -->
+          <div id="tab-dashboard" class="tab-pane active">
+
+            <!-- Barra Superior de Sub-Abas (STATUS ATUAL | STATUS MENSAL | STATUS ANUAL) -->
+            <div class="bal-subnav-row">
+              <div class="balneabilidade-subnav">
+                <button type="button" class="bal-subnav-btn active" id="btn-subnav-atual" data-view="atual">
+                  STATUS ATUAL
+                </button>
+                <button type="button" class="bal-subnav-btn" id="btn-subnav-mensal" data-view="mensal">
+                  STATUS MENSAL
+                </button>
+                <button type="button" class="bal-subnav-btn" id="btn-subnav-anual" data-view="anual">
+                  STATUS ANUAL
+                </button>
+                <button type="button" class="bal-subnav-btn" id="btn-subnav-recomendacoes" data-view="recomendacoes" title="Ver Recomendações da CPRH e CEMIT" style="background: #f59e0b; color: #111827;">
+                  RECOMENDAÇÕES
+                </button>
+                <button type="button" class="bal-subnav-btn" id="btn-subnav-ranking" data-view="ranking" title="Ranking de Praias Próprias para Banho" style="background: #15803d; color: #ffffff;">
+                  RANKING PRAIAS
+                </button>
+                <button type="button" class="bal-subnav-btn" id="btn-subnav-ir-local" data-view="ir-local" title="Ir ao Local e Visualizar Rotas" style="background: #15803d; color: #ffffff;">
+                  IR AO LOCAL
+                </button>
+                <button type="button" class="bal-subnav-btn btn-subnav-poluicao" id="btn-subnav-poluicao" data-view="poluicao" title="Canal Oficial para Reportar Poluição">
+                  <i class="fa-solid fa-triangle-exclamation"></i> REPORTAR POLUIÇÃO
+                </button>
+              </div>
+              <button type="button" id="btn-toggle-sidebar-expand" class="btn-sidebar-expand" title="Expandir/Reduzir largura da barra de análise">
+                <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+              </button>
+            </div>
+
+            <!-- Card de Resumo: RECIFE, Pontos Monitorados e Gráfico de Pizza (Conforme Imagens 2 e 3) -->
+            <div class="bal-summary-panel">
+              <div class="bal-summary-top">
+                <button type="button" id="btn-bal-recife-filter" class="btn-recife-outline" title="Centralizar Praias Monitoradas de Recife">
+                  RECIFE
+                </button>
+                <div class="bal-card-pontos">
+                  <span class="bal-card-label">Pontos Monitorados</span>
+                  <span class="bal-card-value">3</span>
+                </div>
+              </div>
+
+              <!-- Gráfico de Pizza (1 Imprópria, 2 Própria) -->
+              <div class="bal-card-pie-section">
+                <div class="bal-pie-wrapper">
+                  <canvas id="chart-balneabilidade-analise-pie" width="120" height="120"></canvas>
+                </div>
+                <div class="bal-pie-legend">
+                  <div class="bal-pie-legend-item">
+                    <span class="legend-color-box impropria"></span>
+                    <span class="legend-name">Imprópria</span>
+                    <span class="legend-count">1</span>
+                  </div>
+                  <div class="bal-pie-legend-item">
+                    <span class="legend-color-box propria"></span>
+                    <span class="legend-name">Própria</span>
+                    <span class="legend-count">2</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bal-summary-footer">
+                <i class="fa-regular fa-clock"></i> Última Atualização: <b>06/07/2026</b>
+              </div>
+            </div>
+
+            <!-- VISÃO 1: STATUS MENSAL (Conforme Imagem 3) -->
+            <div id="view-status-mensal" class="bal-view-section">
+              <div class="bal-section-header">
+                <div class="bal-header-title">
+                  <i class="fa-solid fa-calendar-days" style="color: #0ea5e9;"></i>
+                  <span>Status Mensal das Coletas</span>
+                </div>
+                <span class="bal-badge-info">5 Semanas</span>
+              </div>
+
+              <div class="bal-table-container">
+                <table class="bal-mensal-table">
+                  <thead>
+                    <tr>
+                      <th class="th-ponto">Ponto de Coleta</th>
+                      <th>29/06/2026</th>
+                      <th>6/07/2026</th>
+                      <th>13/07/2026</th>
+                      <th>20/07/2026</th>
+                      <th>27/07/2026</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="tr-point" data-code="REC-80" title="Clique para focar na Praia do Pina">
+                      <td class="td-ponto-code">
+                        <span class="ponto-badge">REC-80</span>
+                        <span class="ponto-subname">Praia do Pina</span>
+                      </td>
+                      <td class="td-pin" data-date="29/06/2026" data-status="propria" title="REC-80 em 29/06/2026: Própria">
+                        <img src="img/pin_propria.svg" alt="Própria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="6/07/2026" data-status="impropria" title="REC-80 em 6/07/2026: Imprópria">
+                        <img src="img/pin_impropria.svg" alt="Imprópria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="13/07/2026" data-status="propria" title="REC-80 em 13/07/2026: Própria">
+                        <img src="img/pin_propria.svg" alt="Própria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="20/07/2026" data-status="propria" title="REC-80 em 20/07/2026: Própria">
+                        <img src="img/pin_propria.svg" alt="Própria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="27/07/2026" data-status="impropria" title="REC-80 em 27/07/2026: Imprópria">
+                        <img src="img/pin_impropria.svg" alt="Imprópria" class="table-flag-pin">
+                      </td>
+                    </tr>
+                    <tr class="tr-point" data-code="REC-50" title="Clique para focar em Boa Viagem - Posto 8">
+                      <td class="td-ponto-code">
+                        <span class="ponto-badge">REC-50</span>
+                        <span class="ponto-subname">Boa Viagem (P8)</span>
+                      </td>
+                      <td class="td-pin" data-date="29/06/2026" data-status="impropria" title="REC-50 em 29/06/2026: Imprópria">
+                        <img src="img/pin_impropria.svg" alt="Imprópria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="6/07/2026" data-status="impropria" title="REC-50 em 6/07/2026: Imprópria">
+                        <img src="img/pin_impropria.svg" alt="Imprópria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="13/07/2026" data-status="propria" title="REC-50 em 13/07/2026: Própria">
+                        <img src="img/pin_propria.svg" alt="Própria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="20/07/2026" data-status="impropria" title="REC-50 em 20/07/2026: Imprópria">
+                        <img src="img/pin_impropria.svg" alt="Imprópria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="27/07/2026" data-status="propria" title="REC-50 em 27/07/2026: Própria">
+                        <img src="img/pin_propria.svg" alt="Própria" class="table-flag-pin">
+                      </td>
+                    </tr>
+                    <tr class="tr-point" data-code="REC-10" title="Clique para focar em Boa Viagem - Posto 15">
+                      <td class="td-ponto-code">
+                        <span class="ponto-badge">REC-10</span>
+                        <span class="ponto-subname">Boa Viagem (P15)</span>
+                      </td>
+                      <td class="td-pin" data-date="29/06/2026" data-status="propria" title="REC-10 em 29/06/2026: Própria">
+                        <img src="img/pin_propria.svg" alt="Própria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="6/07/2026" data-status="propria" title="REC-10 em 6/07/2026: Própria">
+                        <img src="img/pin_propria.svg" alt="Própria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="13/07/2026" data-status="impropria" title="REC-10 em 13/07/2026: Imprópria">
+                        <img src="img/pin_impropria.svg" alt="Imprópria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="20/07/2026" data-status="propria" title="REC-10 em 20/07/2026: Própria">
+                        <img src="img/pin_propria.svg" alt="Própria" class="table-flag-pin">
+                      </td>
+                      <td class="td-pin" data-date="27/07/2026" data-status="impropria" title="REC-10 em 27/07/2026: Imprópria">
+                        <img src="img/pin_impropria.svg" alt="Imprópria" class="table-flag-pin">
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Legenda Rápida da Tabela Mensal -->
+              <div class="bal-table-legend-footer">
+                <div class="legend-badge-item">
+                  <img src="img/pin_propria.svg" width="16" height="22" alt="Própria">
+                  <span>Própria para Banho</span>
+                </div>
+                <div class="legend-badge-item">
+                  <img src="img/pin_impropria.svg" width="16" height="22" alt="Imprópria">
+                  <span>Imprópria para Banho</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- VISÃO 2: STATUS ANUAL (Conforme Imagem 2) -->
+            <div id="view-status-anual" class="bal-view-section">
+              <!-- Seletor de Ano ("Selecione o ano desejado [ 2021 v ]") -->
+              <div class="bal-year-selector-row">
+                <label for="select-bal-year" class="bal-year-label">Selecione o ano desejado</label>
+                <select id="select-bal-year" class="bal-year-select">
+                  <option value="2021" selected>2021</option>
+                  <option value="2022">2022</option>
+                  <option value="2023">2023</option>
+                  <option value="2024">2024</option>
+                  <option value="2025">2025</option>
+                  <option value="2026">2026</option>
+                </select>
+              </div>
+
+              <!-- Card do Gráfico Anual de Matriz Semanal -->
+              <div class="bal-anual-chart-card">
+                <div class="bal-anual-header">
+                  <div class="bal-anual-title" id="bal-anual-chart-title">
+                    Monitoramento de Balneabilidade - Recife 2021
+                  </div>
+                  <div class="bal-anual-legend">
+                    <div class="bal-anual-legend-item">
+                      <span class="square-legend blue"></span>
+                      <span>Própria</span>
+                    </div>
+                    <div class="bal-anual-legend-item">
+                      <span class="square-legend red"></span>
+                      <span>Imprópria</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Gráfico de Matriz Semanal (Canvas Interativo) -->
+                <div class="bal-matrix-wrapper">
+                  <div class="bal-matrix-y-title">Ponto de Coleta</div>
+                  <div class="bal-matrix-scrollable">
+                    <canvas id="chart-balneabilidade-matrix" width="580" height="170"></canvas>
+                  </div>
+                </div>
+                <div class="bal-matrix-x-title">Semana do Relatório</div>
+
+                <!-- Estatísticas do Ano Selecionado -->
+                <div class="bal-year-stats-summary" id="bal-year-stats-summary">
+                  <div class="bal-stat-box">
+                    <span class="bal-stat-val" id="stat-anual-total">153</span>
+                    <span class="bal-stat-lbl">Amostras Coletadas</span>
+                  </div>
+                  <div class="bal-stat-box">
+                    <span class="bal-stat-val blue" id="stat-anual-proprias">102 (67%)</span>
+                    <span class="bal-stat-lbl">Próprias (Azul)</span>
+                  </div>
+                  <div class="bal-stat-box">
+                    <span class="bal-stat-val red" id="stat-anual-improprias">51 (33%)</span>
+                    <span class="bal-stat-lbl">Impróprias (Vermelho)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- VISÃO 3: STATUS ATUAL -->
+            <div id="view-status-atual" class="bal-view-section active">
+              <div class="bal-section-header">
+                <div class="bal-header-title">
+                  <i class="fa-solid fa-water-ladder" style="color: #10b981;"></i>
+                  <span>Condição Atual dos Pontos</span>
+                </div>
+                <span class="bal-badge-info">Recife (PE)</span>
+              </div>
+
+              <div class="bal-atual-list">
+                <div class="bal-atual-card card-impropria" data-code="REC-80" title="Clique para focar no mapa">
+                  <div class="bal-atual-card-top">
+                    <img src="img/pin_impropria.svg" width="22" height="30" alt="Imprópria">
+                    <div class="bal-atual-card-info">
+                      <div class="card-ponto-code">REC-80</div>
+                      <div class="card-ponto-name">Praia do Pina</div>
+                    </div>
+                    <span class="status-badge-impropria">Imprópria</span>
+                  </div>
+                  <div class="bal-atual-card-action">
+                    <button class="btn-goto-beach" onclick="window.Geoportal && window.Geoportal.zoomToBeach('REC-80')">
+                      <i class="fa-solid fa-location-crosshairs"></i> Ver no Mapa
+                    </button>
+                  </div>
+                </div>
+
+                <div class="bal-atual-card card-propria" data-code="REC-50" title="Clique para focar no mapa">
+                  <div class="bal-atual-card-top">
+                    <img src="img/pin_propria.svg" width="22" height="30" alt="Própria">
+                    <div class="bal-atual-card-info">
+                      <div class="card-ponto-code">REC-50</div>
+                      <div class="card-ponto-name">Boa Viagem - Posto 8</div>
+                    </div>
+                    <span class="status-badge-propria">Própria</span>
+                  </div>
+                  <div class="bal-atual-card-action">
+                    <button class="btn-goto-beach" onclick="window.Geoportal && window.Geoportal.zoomToBeach('REC-50')">
+                      <i class="fa-solid fa-location-crosshairs"></i> Ver no Mapa
+                    </button>
+                  </div>
+                </div>
+
+                <div class="bal-atual-card card-propria" data-code="REC-10" title="Clique para focar no mapa">
+                  <div class="bal-atual-card-top">
+                    <img src="img/pin_propria.svg" width="22" height="30" alt="Própria">
+                    <div class="bal-atual-card-info">
+                      <div class="card-ponto-code">REC-10</div>
+                      <div class="card-ponto-name">Boa Viagem - Posto 15</div>
+                    </div>
+                    <span class="status-badge-propria">Própria</span>
+                  </div>
+                  <div class="bal-atual-card-action">
+                    <button class="btn-goto-beach" onclick="window.Geoportal && window.Geoportal.zoomToBeach('REC-10')">
+                      <i class="fa-solid fa-location-crosshairs"></i> Ver no Mapa
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- VISÃO 4: RECOMENDAÇÕES (CPRH E CEMIT - Conforme Imagens 1 e 2) -->
+            <div id="view-status-recomendacoes" class="bal-view-section">
+              <div class="bal-section-header">
+                <div class="bal-header-title">
+                  <i class="fa-solid fa-shield-halved" style="color: #f59e0b;"></i>
+                  <span>Recomendações Oficiais</span>
+                </div>
+                <div class="rec-tabs-pills">
+                  <button type="button" class="btn-rec-pill active" id="btn-pill-cprh">CPRH</button>
+                  <button type="button" class="btn-rec-pill" id="btn-pill-cemit">CEMIT</button>
+                </div>
+              </div>
+
+              <!-- CARD 1: CPRH (BALNEABILIDADE) -->
+              <div class="bal-rec-card active" id="bal-rec-card-cprh">
+                <div class="rec-card-header rec-header-cprh">
+                  <h2>Recomendações da CPRH (Balneabilidade)</h2>
+                </div>
+                <div class="rec-instruction-line">
+                  Evite o banho de mar em quaisquer das circunstâncias abaixo:
+                </div>
+                <ul class="rec-items-list">
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cprh"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Houver incidência relativamente elevada ou anormal de doenças por veiculação hídrica;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cprh"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Acusar recebimento regular intermitente ou esporádico de esgotos por intermédio de valas, corpos de água ou canalizações, inclusive galerias de águas pluviais;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cprh"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Indicar presença de resíduos ou despejos, sólidos ou líquidos, inclusive óleos, graxas e outras substâncias capazes de oferecer riscos à saúde ou tornar desagradável a recreação;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cprh"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Floração de algas ou outros organismos, até que comprove que não oferecem risco à saúde;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cprh"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Nas semanas que forem classificadas como impróprias;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cprh"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Sua utilização nas 24 horas subsequentes à ocorrência de chuvas, devido ao maior risco de doenças;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cprh"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Outros fatores que contraindiquem temporária ou permanentemente o exercício de recreação de contato primário.</span>
+                  </li>
+                </ul>
+                <div class="rec-actions-footer" style="justify-content: flex-end;">
+                  <button type="button" class="btn-nav-avancar" id="btn-sidebar-goto-cemit" title="Avançar para Recomendações do CEMIT">
+                    <i class="fa-solid fa-circle-arrow-right"></i>
+                    <span>Avançar</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- CARD 2: CEMIT (INCIDENTES COM TUBARÕES) -->
+              <div class="bal-rec-card" id="bal-rec-card-cemit" style="display: none;">
+                <div class="rec-card-header rec-header-cemit">
+                  <h2>Recomendações do CEMIT (Incidentes com tubarões)</h2>
+                </div>
+                <div class="rec-instruction-line">
+                  Evite o banho de mar em quaisquer das circunstâncias abaixo:
+                </div>
+                <ul class="rec-items-list">
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cemit"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Em áreas de mar aberto;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cemit"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">No período da maré alta;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cemit"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Ao amanhecer e ao cair da tarde;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cemit"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Em águas profundas;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cemit"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Em águas turvas;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cemit"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Se estiver sozinho ou alcoolizado;</span>
+                  </li>
+                  <li class="rec-item-row">
+                    <span class="rec-item-icon cemit"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4 10-10"/></svg></span>
+                    <span class="rec-item-text">Com sangramento e com objetos brilhantes.</span>
+                  </li>
+                </ul>
+                <div class="rec-actions-footer" style="justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="btn-nav-voltar" id="btn-sidebar-goto-cprh" title="Voltar para Recomendações da CPRH">
+                    <i class="fa-solid fa-circle-arrow-left"></i>
+                    <span>Voltar</span>
+                  </button>
+                  <button type="button" class="btn-nav-avancar" id="btn-sidebar-ver-areas-tubarao" style="background: #dc2626;" title="Visualizar áreas delimitadas nos pontos de monitoramento no mapa">
+                    <i class="fa-solid fa-draw-polygon"></i>
+                    <span>Ver Delimitação no Mapa</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- VISÃO 5: RANKING DE PRAIAS PRÓPRIAS PARA BANHO (Conforme Imagem) -->
+            <div id="view-status-ranking" class="bal-view-section">
+              <!-- Seletor de Ano -->
+              <div class="ranking-year-control">
+                <label for="select-ranking-year">Selecione o ano desejado.</label>
+                <select id="select-ranking-year" class="custom-select select-ranking-year">
+                  <option value="2021" selected>2021</option>
+                  <option value="2022">2022</option>
+                  <option value="2023">2023</option>
+                  <option value="2024">2024</option>
+                  <option value="2025">2025</option>
+                  <option value="2026">2026</option>
+                </select>
+              </div>
+
+              <!-- Títulos Centrais -->
+              <div class="ranking-header-wrap">
+                <h2 class="ranking-main-title">Ranking de Praias Próprias para Banho</h2>
+                <div class="ranking-sub-title">Percentual de praias próprias para banho (%)</div>
+              </div>
+
+              <!-- Lista de Barras Horizontais do Ranking -->
+              <div id="ranking-bars-container" class="ranking-bars-list">
+                <!-- 1º Lugar -->
+                <div class="ranking-row-item" data-code="REC-50" title="Clique para focar em Boa Viagem - Posto 8">
+                  <div class="ranking-pos-num">1º</div>
+                  <div class="ranking-point-info">
+                    <span class="ranking-point-code">REC-50</span>
+                    <span class="ranking-point-sub">(Ponto de Monitoramento)</span>
+                  </div>
+                  <div class="ranking-bar-track">
+                    <div class="ranking-bar-fill" style="width: 80%;"></div>
+                  </div>
+                  <div class="ranking-pct-val">80%</div>
+                </div>
+
+                <!-- 2º Lugar -->
+                <div class="ranking-row-item" data-code="REC-10" title="Clique para focar em Boa Viagem - Posto 15">
+                  <div class="ranking-pos-num">2º</div>
+                  <div class="ranking-point-info">
+                    <span class="ranking-point-code">REC-10</span>
+                    <span class="ranking-point-sub">(Ponto de Monitoramento)</span>
+                  </div>
+                  <div class="ranking-bar-track">
+                    <div class="ranking-bar-fill" style="width: 45%;"></div>
+                  </div>
+                  <div class="ranking-pct-val">45%</div>
+                </div>
+
+                <!-- 3º Lugar -->
+                <div class="ranking-row-item" data-code="REC-80" title="Clique para focar na Praia do Pina">
+                  <div class="ranking-pos-num">3º</div>
+                  <div class="ranking-point-info">
+                    <span class="ranking-point-code">REC-80</span>
+                    <span class="ranking-point-sub">(Ponto de Monitoramento)</span>
+                  </div>
+                  <div class="ranking-bar-track">
+                    <div class="ranking-bar-fill" style="width: 2%; min-width: 8px;"></div>
+                  </div>
+                  <div class="ranking-pct-val">2%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- VISÃO 6: IR AO LOCAL / ROTAS ATÉ A PRAIA (Conforme Imagem Oficial) -->
+            <div id="view-status-ir-local" class="bal-view-section">
+              <div class="ir-local-box">
+                <h3 class="ir-local-title">Selecione o Ponto de Monitoramento da Balneabilidade</h3>
+                <div class="ir-local-points-list" id="ir-local-points-container">
+                  <div class="ir-local-point-card" data-code="REC-10" title="Boa Viagem - Posto 15">
+                    <span class="point-card-name">Ponto REC-10</span>
+                    <i class="fa-solid fa-location-dot point-card-pin"></i>
+                  </div>
+                  <div class="ir-local-point-card active" data-code="REC-50" title="Boa Viagem - Posto 8">
+                    <span class="point-card-name">Ponto REC-50</span>
+                    <i class="fa-solid fa-location-dot point-card-pin"></i>
+                  </div>
+                  <div class="ir-local-point-card" data-code="REC-80" title="Praia do Pina">
+                    <span class="point-card-name">Ponto REC-80</span>
+                    <i class="fa-solid fa-location-dot point-card-pin"></i>
+                  </div>
+                </div>
+
+                <button type="button" class="btn-gerar-roteiro" id="btn-gerar-roteiro-geoportal">
+                  <i class="fa-solid fa-person-running"></i>
+                  <span>Gerar Roteiro e Ir ao Local</span>
+                </button>
+
+                <!-- Resumo do Roteiro Gerado -->
+                <div class="route-info-summary" id="geoportal-route-summary">
+                  <div class="route-summary-header">
+                    <i class="fa-solid fa-route"></i>
+                    <span id="route-summary-title">Rota para Boa Viagem - Posto 8 (REC-50)</span>
+                  </div>
+                  <div class="route-stat-row">
+                    <div class="route-stat-item">
+                      <span class="stat-label">Distância</span>
+                      <span class="stat-val" id="route-stat-dist">4,2 km</span>
+                    </div>
+                    <div class="route-stat-item">
+                      <span class="stat-label">Tempo</span>
+                      <span class="stat-val" id="route-stat-time">9 - 12 min</span>
+                    </div>
+                    <div class="route-stat-item">
+                      <span class="stat-label">Origem</span>
+                      <span class="stat-val">RioMar / Pina</span>
+                    </div>
+                  </div>
+                  <div class="route-options-chips">
+                    <span class="chip-active" id="chip-main-route"><i class="fa-solid fa-check"></i> Rota Principal (Av. Boa Viagem)</span>
+                    <span class="chip-alt" id="chip-alt-route">Alternativa (Via Mangue)</span>
+                  </div>
+                  <a href="https://www.google.com/maps/dir/?api=1&destination=-8.115278,-34.891944" target="_blank" id="btn-open-gmaps" class="btn-open-gmaps">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Navegar no Google Maps
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- VISÃO 7: REPORTAR POLUIÇÃO (Conforme Imagem Oficial) -->
+            <div id="view-status-poluicao" class="bal-view-section">
+              <form id="form-reportar-poluicao" class="form-poluicao-wrap" onsubmit="return false;">
+                <!-- Card 1: Identificação do Denunciante (opcional) -->
+                <div class="poluicao-card">
+                  <h3 class="poluicao-card-title">Identificação do Denunciante (opcional)</h3>
+                  
+                  <div class="poluicao-form-group">
+                    <label class="poluicao-label" for="poluicao-nome">Nome completo:</label>
+                    <div class="poluicao-input-box">
+                      <i class="fa-solid fa-user poluicao-icon"></i>
+                      <input type="text" id="poluicao-nome" class="poluicao-input" placeholder="(Opcional)">
+                    </div>
+                  </div>
+
+                  <div class="poluicao-form-row">
+                    <div class="poluicao-form-group flex-1">
+                      <label class="poluicao-label" for="poluicao-telefone">Telefone:</label>
+                      <div class="poluicao-input-box">
+                        <i class="fa-solid fa-phone poluicao-icon"></i>
+                        <input type="text" id="poluicao-telefone" class="poluicao-input" placeholder="(Opcional)">
+                      </div>
+                    </div>
+
+                    <div class="poluicao-form-group flex-1">
+                      <label class="poluicao-label" for="poluicao-email">e-mail:</label>
+                      <div class="poluicao-input-box">
+                        <i class="fa-solid fa-envelope poluicao-icon"></i>
+                        <input type="email" id="poluicao-email" class="poluicao-input" placeholder="(Opcional)">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Card 2: Informações da Denúncia -->
+                <div class="poluicao-card">
+                  <h3 class="poluicao-card-title">Informações da Denúncia</h3>
+
+                  <div class="poluicao-form-group">
+                    <label class="poluicao-label" for="poluicao-assunto">Assunto da denúncia:</label>
+                    <input type="text" id="poluicao-assunto" class="poluicao-input no-icon" placeholder="">
+                  </div>
+
+                  <div class="poluicao-form-group">
+                    <label class="poluicao-label" for="poluicao-descricao">Descreva a denúncia:</label>
+                    <textarea id="poluicao-descricao" class="poluicao-textarea" rows="3" placeholder="Escreva aqui detalhes da ocorrência..."></textarea>
+                  </div>
+
+                  <div class="poluicao-form-group">
+                    <label class="poluicao-label">Anexar Foto ou Vídeo (arquivos):</label>
+                    <div class="poluicao-dropzone" id="poluicao-dropzone">
+                      <input type="file" id="poluicao-file-input" multiple accept="image/*,video/*" style="display: none;">
+                      <div class="poluicao-dropzone-icons">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <i class="fa-solid fa-paperclip"></i>
+                        <i class="fa-solid fa-camera"></i>
+                      </div>
+                      <div class="poluicao-dropzone-text">
+                        Clique ou arraste arquivos (JPG, PNG, MP4, max 50MB)
+                      </div>
+                    </div>
+                    <div class="poluicao-files-status">
+                      Arquivos anexados: <span id="poluicao-files-list">(nenhum)</span>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn-enviar-denuncia" id="btn-enviar-denuncia">
+                    ENVIAR DENÚNCIA
+                  </button>
+                </div>
+              </form>
+
+              <!-- Card de Confirmação com Número de Protocolo -->
+              <div id="poluicao-success-message" class="poluicao-success-card" style="display: none;">
+                <div class="success-icon-wrap">
+                  <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h4>Denúncia Registrada com Sucesso!</h4>
+                <p>Sua manifestação foi cadastrada no sistema e encaminhada para apuração da CPRH e SEMAS-PE.</p>
+                <div class="success-protocol">
+                  Protocolo: <b id="poluicao-protocol-number">#PE-2026-08492</b>
+                </div>
+                <button type="button" class="btn-nova-denuncia" id="btn-nova-denuncia">
+                  <i class="fa-solid fa-plus"></i> Registrar Nova Denúncia
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ABA 4: FERRAMENTAS DE MEDIÇÃO -->
+          <div id="tab-tools" class="tab-pane">
+            <div class="panel-section">
+              <div class="panel-section-title">
+                <span><i class="fa-solid fa-compass-drafting"></i> Medições Espaciais</span>
+              </div>
+              <p style="font-size: 11.5px; color: var(--text-muted);">
+                Utilize as ferramentas geométricas para medir distâncias e áreas com cálculo geodésico de alta precisão.
+              </p>
+
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button id="btn-measure-dist" class="btn-header btn-measure" data-measure="distance" style="width: 100%; justify-content: flex-start; height: 36px;">
+                  <i class="fa-solid fa-ruler"></i>
+                  <span>Medir Distância (Linha / Percurso)</span>
+                </button>
+                <button id="btn-measure-area" class="btn-header btn-measure" data-measure="area" style="width: 100%; justify-content: flex-start; height: 36px;">
+                  <i class="fa-solid fa-draw-polygon"></i>
+                  <span>Medir Área (Polígono / Extensão)</span>
+                </button>
+                <button id="btn-measure-clear" class="btn-header" style="width: 100%; justify-content: flex-start; height: 36px; border-color: var(--danger); color: var(--danger);">
+                  <i class="fa-solid fa-trash-can"></i>
+                  <span>Limpar Medições do Mapa</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           CONTAINER DO MAPA LEAFLET
+           ================================================================== -->
+      <section class="map-wrapper">
+
+        <!-- Botão Flutuante de Abrir/Fechar Barra Lateral -->
+        <button id="sidebar-toggle-btn" class="sidebar-toggle-btn" title="Alternar Painel Lateral">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <!-- Barra de Ferramentas Espaciais Flutuantes -->
+        <div class="spatial-toolbar">
+          <button id="btn-tool-home" class="tool-btn" data-tooltip="Visão Geral (Pernambuco)">
+            <i class="fa-solid fa-house"></i>
+          </button>
+          <button id="btn-tool-locate" class="tool-btn" data-tooltip="Minha Localização (GPS)">
+            <i class="fa-solid fa-crosshairs"></i>
+          </button>
+          <button id="btn-tool-measure-dist" class="tool-btn" data-tooltip="Medir Distância">
+            <i class="fa-solid fa-ruler"></i>
+          </button>
+          <button id="btn-tool-measure-area" class="tool-btn" data-tooltip="Medir Área">
+            <i class="fa-solid fa-draw-polygon"></i>
+          </button>
+          <button id="btn-tool-fullscreen" class="tool-btn" data-tooltip="Tela Cheia">
+            <i class="fa-solid fa-expand"></i>
+          </button>
+          <button id="btn-tool-print" class="tool-btn" data-tooltip="Imprimir Mapa">
+            <i class="fa-solid fa-print"></i>
+          </button>
+        </div>
+
+        <!-- Banner de Status de Medição em Andamento -->
+        <div id="measure-status-banner" class="measure-status-banner">
+          <i class="fa-solid fa-circle-dot" style="color: var(--accent);"></i>
+          <span id="measure-banner-text">Clique no mapa para medir...</span>
+          <button id="btn-measure-clear-banner" style="background: none; border: none; color: white; cursor: pointer; margin-left: 8px;">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Legenda / Título Superior Acima do Mapa (Exatamente como na Imagem) -->
+        <div class="map-top-legend-banner">
+          <i class="fa-solid fa-flag" style="color: #10b981; margin-right: 4px;"></i>
+          <span>Monitoramento da Balneabilidade - Recife</span>
+          <span id="map-live-badge" title="Atualização automática em tempo real" style="display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #ecfdf5; border: 1px solid #10b981; color: #047857; font-size: 10.5px; font-weight: 800;">
+            <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block; box-shadow: 0 0 0 2px rgba(16,185,129,0.25);"></span>
+            <span>AO VIVO</span>
+            <span id="live-badge-time" style="font-weight: 600; color: #065f46;">--:--</span>
+          </span>
+        </div>
+
+        <!-- Ficha de Informações Flutuante (Ao Clicar no Município) -->
+        <div id="feature-info-card" class="feature-info-card">
+          <div class="info-card-header">
+            <div>
+              <div id="info-mun-nome" class="info-card-title">Município</div>
+              <div id="info-mun-sub" class="info-card-subtitle">Pernambuco • Brasil</div>
+            </div>
+            <button id="btn-close-info-card" class="info-card-close" title="Fechar">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="info-card-body">
+            <div class="info-prop-row">
+              <span class="info-prop-label">Código IBGE:</span>
+              <span id="info-prop-cd" class="info-prop-val">-</span>
+            </div>
+            <div class="info-prop-row">
+              <span class="info-prop-label">Região Intermediária:</span>
+              <span id="info-prop-rgint" class="info-prop-val">-</span>
+            </div>
+            <div class="info-prop-row">
+              <span class="info-prop-label">Região Imediata:</span>
+              <span id="info-prop-rgi" class="info-prop-val">-</span>
+            </div>
+            <div class="info-prop-row">
+              <span class="info-prop-label">Área Territorial:</span>
+              <span id="info-prop-area" class="info-prop-val" style="color: var(--accent);">-</span>
+            </div>
+          </div>
+          <div class="info-card-footer">
+            <button id="btn-info-zoom" class="btn-info-action">
+              <i class="fa-solid fa-magnifying-glass-plus"></i> Zoom
+            </button>
+            <button id="btn-info-copy" class="btn-info-action">
+              <i class="fa-solid fa-copy"></i> Copiar
+            </button>
+            <button id="btn-info-gmaps" class="btn-info-action">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Google Maps
+            </button>
+          </div>
+        </div>
+
+        <!-- O Mapa Interativo -->
+        <div id="map"></div>
+
+        <!-- Card Flutuante Inferior Direito: Logomarca Praia Segura PE -->
+        <div class="card-logo-floating-br" id="brand-praia-segura-badge" title="Programa Praia Segura PE • Monitoramento Costeiro">
+          <img src="img/logo_praia_segura_card.png" alt="Logomarca Praia Segura PE" class="logo-praia-segura-br-img">
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ====================================================================
+         TABELA DE ATRIBUTOS (INFERIOR / EXPANSÍVEL ESTILO QGIS)
+         ==================================================================== -->
+    <div id="attribute-table-drawer" class="attribute-table-drawer">
+      <div class="drawer-header">
+        <div class="drawer-title-group">
+          <div class="drawer-title">
+            <i class="fa-solid fa-table" style="color: var(--accent);"></i>
+            Tabela de Atributos: Municípios de Pernambuco (185)
+          </div>
+          <span id="table-count-label" style="font-size: 11px; color: var(--text-muted);">185 municípios listados</span>
+        </div>
+        <div class="drawer-actions">
+          <input type="text" id="table-filter-input" class="table-filter-input" placeholder="Filtrar tabela..." autocomplete="off">
+          <button id="btn-export-csv" class="btn-header" style="height: 28px;" title="Exportar tabela para CSV">
+            <i class="fa-solid fa-file-csv"></i> CSV
+          </button>
+          <button id="btn-export-geojson" class="btn-header" style="height: 28px;" title="Exportar GeoJSON da camada">
+            <i class="fa-solid fa-file-code"></i> GeoJSON
+          </button>
+          <button id="btn-close-table-drawer" class="btn-icon-sm" title="Fechar Tabela" style="width: 28px; height: 28px;">
+            <i class="fa-solid fa-chevron-down"></i>
+          </button>
+        </div>
+      </div>
+      <div class="table-scroll-container">
+        <table id="geoportal-table" class="geoportal-table">
+          <thead>
+            <tr>
+              <th data-sort="CD_MUN">Código IBGE <i class="fa-solid fa-sort"></i></th>
+              <th data-sort="NM_MUN">Município <i class="fa-solid fa-sort"></i></th>
+              <th data-sort="NM_RGINT">Região Intermediária <i class="fa-solid fa-sort"></i></th>
+              <th data-sort="NM_RGI">Região Imediata <i class="fa-solid fa-sort"></i></th>
+              <th data-sort="AREA_KM2" style="text-align: right;">Área (km²) <i class="fa-solid fa-sort"></i></th>
+            </tr>
+          </thead>
+          <tbody id="table-body-municipios">
+            <!-- Linhas preenchidas via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         RODAPÉ / BARRA DE STATUS
+         ==================================================================== -->
+    <footer class="geoportal-footer">
+      <div class="footer-left">
+        <div class="footer-item">
+          <i class="fa-solid fa-crosshairs" style="color: var(--accent);"></i>
+          <span id="footer-coords" class="footer-val">Lat: -8.38000° | Lon: -37.86000° (SIRGAS 2000 / WGS84)</span>
+        </div>
+        <div class="footer-item">
+          <span>Zoom:</span>
+          <span id="footer-zoom" class="footer-val">8</span>
+        </div>
+      </div>
+      <div class="footer-right">
+        <div class="footer-item">
+          <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;margin-right:4px;"></span>
+          <span id="footer-realtime-sync" class="footer-val" style="color: #10b981;">Tempo Real: Conectado</span>
+        </div>
+        <div class="footer-item">
+          <span>Projeção:</span>
+          <span class="footer-val">EPSG:4326 (Geográfica)</span>
+        </div>
+        <div class="footer-item">
+          <span>Fonte:</span>
+          <span class="footer-val">IBGE 2025 • QGIS Web</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- ====================================================================
+       MODAL GRANDE DE CLIMA E MARÉS (TELA PRINCIPAL)
+       ==================================================================== -->
+  <div id="modal-weather-tides" class="modal-overlay">
+    <div class="modal-dialog modal-dialog-weather-tides">
+      <!-- Header do Modal -->
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-cloud-sun-rain" style="color: #38bdf8; font-size: 20px;"></i>
+          <span>Painel de Clima & Tábua de Marés de Pernambuco</span>
+          <span class="live-status-pill">
+            <span class="live-dot"></span> Tempo Real
+          </span>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btn-modal-refresh" class="btn-modal-action" title="Atualizar dados do clima e marés agora">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Atualizar Agora</span>
+          </button>
+          <button id="btn-modal-view-map" class="btn-modal-action" title="Fechar e localizar no mapa interativo">
+            <i class="fa-solid fa-map-location-dot"></i>
+            <span>Ver no Mapa</span>
+          </button>
+          <button class="modal-close-btn" id="btn-close-modal-weather-tides" title="Fechar">&times;</button>
+        </div>
+      </div>
+
+      <!-- Barra de Controle / Filtros Rápidos -->
+      <div class="modal-control-bar">
+        <div class="modal-control-group">
+          <label for="modal-select-city"><i class="fa-solid fa-location-dot" style="color: #fbbf24;"></i> Cidade (Clima):</label>
+          <select id="modal-select-city" class="custom-select modal-select">
+            <option value="recife">Recife (Capital & Litoral)</option>
+            <option value="olinda">Olinda (Litoral Norte)</option>
+            <option value="jaboatao">Jaboatão dos Guararapes (Litoral Sul)</option>
+            <option value="caruaru">Caruaru (Agreste Central)</option>
+            <option value="petrolina">Petrolina (Sertão do São Francisco)</option>
+            <option value="garanhuns">Garanhuns (Agreste Meridional)</option>
+            <option value="serra_talhada">Serra Talhada (Sertão do Pajeú)</option>
+            <option value="noronha">Fernando de Noronha (Arquipélago)</option>
+          </select>
+        </div>
+
+        <div class="modal-control-group">
+          <label><i class="fa-solid fa-anchor" style="color: #38bdf8;"></i> Estação Maregráfica (Maré):</label>
+          <div class="modal-port-buttons">
+            <button class="btn-port-tab active" data-port="26001">Porto do Recife</button>
+            <button class="btn-port-tab" data-port="26002">Porto de Suape</button>
+            <button class="btn-port-tab" data-port="26003">F. de Noronha</button>
+          </div>
+        </div>
+
+        <div class="modal-last-updated" id="modal-update-timestamp">
+          <i class="fa-regular fa-clock"></i> Última atualização: <span>Carregando...</span>
+        </div>
+      </div>
+
+      <!-- Corpo Principal do Dashboard (2 Colunas Grandes) -->
+      <div class="modal-body modal-body-weather-tides">
+        <div class="clima-mares-columns-grid">
+
+          <!-- COLUNA 1: PREVISÃO DO TEMPO (OPEN-METEO) -->
+          <div class="clima-col">
+            <div class="panel-section-title">
+              <span><i class="fa-solid fa-cloud-sun" style="color: #fbbf24;"></i> Condições Meteorológicas</span>
+              <span id="modal-weather-station-badge" class="badge-station">Recife, PE</span>
+            </div>
+
+            <!-- Hero Card Clima -->
+            <div class="weather-large-hero">
+              <div class="weather-large-left">
+                <div id="modal-weather-city" class="weather-large-city">
+                  <i class="fa-solid fa-location-dot"></i> Recife, PE
+                </div>
+                <div id="modal-weather-desc" class="weather-large-desc">Carregando clima...</div>
+                <div class="weather-large-temp-box">
+                  <span id="modal-weather-temp" class="weather-large-temp">--°</span>
+                  <div class="weather-large-temp-sub">
+                    <span id="modal-weather-sensacao">Sensação: --°C</span>
+                    <span id="modal-weather-minmax">Mín: --°C | Máx: --°C</span>
+                  </div>
+                </div>
+              </div>
+              <div class="weather-large-right">
+                <i id="modal-weather-icon" class="fa-solid fa-cloud-sun weather-icon-hero"></i>
+              </div>
+            </div>
+
+            <!-- Métricas Grid -->
+            <div class="weather-large-metrics">
+              <div class="weather-large-metric-card">
+                <i class="fa-solid fa-droplet" style="color: #38bdf8;"></i>
+                <div class="metric-info">
+                  <span id="modal-weather-humidity" class="metric-val">--%</span>
+                  <span class="metric-label">Umidade do Ar</span>
+                </div>
+              </div>
+              <div class="weather-large-metric-card">
+                <i class="fa-solid fa-wind" style="color: #94a3b8;"></i>
+                <div class="metric-info">
+                  <span id="modal-weather-wind" class="metric-val">-- km/h</span>
+                  <span class="metric-label">Vento</span>
+                </div>
+              </div>
+              <div class="weather-large-metric-card">
+                <i class="fa-solid fa-cloud-rain" style="color: #60a5fa;"></i>
+                <div class="metric-info">
+                  <span id="modal-weather-rain" class="metric-val">--%</span>
+                  <span class="metric-label">Prob. Chuva</span>
+                </div>
+              </div>
+              <div class="weather-large-metric-card">
+                <i class="fa-solid fa-temperature-arrow-down" style="color: #38bdf8;"></i>
+                <div class="metric-info">
+                  <span id="modal-weather-min" class="metric-val">--°C</span>
+                  <span class="metric-label">Mínima Hoje</span>
+                </div>
+              </div>
+              <div class="weather-large-metric-card">
+                <i class="fa-solid fa-temperature-arrow-up" style="color: #f87171;"></i>
+                <div class="metric-info">
+                  <span id="modal-weather-max" class="metric-val">--°C</span>
+                  <span class="metric-label">Máxima Hoje</span>
+                </div>
+              </div>
+              <div class="weather-large-metric-card">
+                <i class="fa-solid fa-satellite-dish" style="color: #10b981;"></i>
+                <div class="metric-info">
+                  <span class="metric-val" style="font-size: 13px;">Open-Meteo</span>
+                  <span class="metric-label">API Tempo Real</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Previsão 7 Dias -->
+            <div class="forecast-section">
+              <div class="forecast-section-title">
+                <i class="fa-solid fa-calendar-week" style="color: #fbbf24;"></i> Previsão para os Próximos 7 Dias
+              </div>
+              <div id="modal-forecast-list" class="forecast-large-grid">
+                <!-- Preenchido dinamicamente via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUNA 2: TÁBUA DE MARÉS (DHN / MARINHA DO BRASIL) -->
+          <div class="tides-col">
+            <div class="panel-section-title">
+              <span><i class="fa-solid fa-water" style="color: #38bdf8;"></i> Tábua de Marés Oficial de Pernambuco</span>
+              <span id="modal-tide-port-badge" class="badge-station">Porto do Recife</span>
+            </div>
+
+            <!-- Hero Card Marés -->
+            <div class="tide-large-hero">
+              <div class="tide-large-header">
+                <div>
+                  <div id="modal-tide-port-name" class="tide-large-port-name">
+                    <i class="fa-solid fa-anchor"></i> Porto do Recife
+                  </div>
+                  <div class="tide-large-sub">Estação Maregráfica Oficial • Diretoria de Hidrografia e Navegação (DHN)</div>
+                </div>
+                <span id="modal-tide-status" class="tide-status-badge">Preia-mar (Alta)</span>
+              </div>
+
+              <div class="tide-large-meter-box">
+                <span id="modal-tide-level" class="tide-large-meter-val">--</span>
+                <span class="tide-large-meter-unit">metros de altura</span>
+              </div>
+
+              <div class="tide-large-footer">
+                <div class="tide-phase-tag">
+                  <i id="modal-tide-trend-icon" class="fa-solid fa-arrow-trend-up"></i>
+                  <span id="modal-tide-trend">Tendência: Enchendo (Subindo)</span>
+                </div>
+                <div class="tide-phase-tag">
+                  <i class="fa-solid fa-moon"></i>
+                  <span id="modal-tide-moon">Quarto Crescente</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Gráfico da Curva Senoidal da Maré (24 Horas) -->
+            <div class="tide-chart-box">
+              <div class="tide-chart-title">
+                <span><i class="fa-solid fa-chart-area" style="color: #38bdf8;"></i> Curva Senoidal de Variação da Maré (24 Horas)</span>
+                <span style="font-size: 11px; opacity: 0.7;">Ciclo Semidiurno</span>
+              </div>
+              <div class="tide-chart-canvas-wrap">
+                <canvas id="modal-chart-tide-curve"></canvas>
+              </div>
+            </div>
+
+            <!-- Tabela de Marés do Dia -->
+            <div class="tide-table-container">
+              <div class="tide-table-header-title">
+                <i class="fa-solid fa-table" style="color: #38bdf8;"></i> Horários dos Picos de Maré (Hoje)
+              </div>
+              <table class="tide-table modal-tide-table">
+                <thead>
+                  <tr>
+                    <th>Horário</th>
+                    <th>Nível (m)</th>
+                    <th>Condição</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="modal-tide-table-body">
+                  <!-- Preenchido dinamicamente via JS -->
+                </tbody>
+              </table>
+              <div class="tide-table-caption">
+                <i class="fa-solid fa-shield-halved"></i> Referência Oficial: Marinha do Brasil / DHN (Fuso Horário UTC-3)
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Rodapé do Modal -->
+      <div class="modal-footer" style="justify-content: space-between; align-items: center;">
+        <div style="font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 14px;">
+          <span><i class="fa-solid fa-cloud"></i> Open-Meteo Weather API</span>
+          <span><i class="fa-solid fa-water"></i> DHN / Marinha do Brasil</span>
+          <span><i class="fa-solid fa-bolt"></i> Atualização Instantânea</span>
+        </div>
+        <button class="btn-header modal-close-trigger" style="background: var(--accent); color: white; border-color: var(--accent); padding: 7px 18px;">
+          Entendido / Fechar
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL DE EXPORTAÇÃO DE IMAGEM
+       ==================================================================== -->
+  <div id="modal-export" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-image" style="color: var(--accent);"></i>
+          Exportar Mapa em Imagem
+        </div>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="export-status-msg">Processando mapa...</p>
+        <div style="text-align: center; max-height: 240px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: #000;">
+          <img id="export-preview-img" style="max-width: 100%; display: none;" alt="Pré-visualização do Mapa">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-header modal-close-trigger">Cancelar</button>
+        <button id="btn-download-captured-img" class="btn-header" style="background: var(--accent); color: white; border-color: var(--accent);">
+          <i class="fa-solid fa-download"></i> Baixar Imagem (PNG)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL SOBRE O PROJETO
+       ==================================================================== -->
+  <div id="modal-about" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-circle-info" style="color: var(--accent);"></i>
+          Sobre o Geoportal Pernambuco
+        </div>
+        <button class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Este <b>Geoportal WebQGIS Interativo</b> foi desenvolvido como uma solução profissional e completa de visualização e análise espacial para os dados cartográficos de Pernambuco.
+        </p>
+        <div style="background: var(--bg-card); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 12px;">
+          <div><b>📁 Camadas Carregadas da Pasta:</b></div>
+          <ul style="padding-left: 18px; margin-top: 6px; line-height: 1.6;">
+            <li><code>PE_Municipios_2025.shp</code> — 185 municípios de Pernambuco (IBGE).</li>
+            <li><code>recife.geojson</code> — Limite territorial do Recife (Capital).</li>
+            <li><code>bairros_recife.geojson</code> — 94 bairros oficiais do Recife.</li>
+            <li><code>b.v e pina\boa vi.gpkg</code> — Bairro de Boa Viagem (Recife).</li>
+            <li><code>b.v e pina\pina.gpkg</code> — Bairro do Pina (Recife).</li>
+            <li><code>webgis_dashboard_clima-tabua.qgz</code> — Previsão do Tempo (Open-Meteo) e Tábua de Marés (DHN).</li>
+          </ul>
+        </div>
+        <div style="background: var(--bg-card); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 12px;">
+          <div><b>🗺️ Mapas de Fundo Disponíveis:</b></div>
+          <ul style="padding-left: 18px; margin-top: 6px; line-height: 1.6;">
+            <li><b>OpenStreetMap Padrão:</b> Cartografia colaborativa e malha viária.</li>
+            <li><b>Satélite de Alta Resolução:</b> Imagens aéreas nítidas (Esri/World Imagery).</li>
+            <li><b>CartoDB Positron:</b> Mapa claro e minimalista para análise temática.</li>
+            <li><b>CartoDB Dark Matter:</b> Modo escuro e alto contraste.</li>
+            <li><b>OpenTopoMap:</b> Topografia e curvas de nível.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-header modal-close-trigger" style="background: var(--accent); color: white; border-color: var(--accent);">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL MANUAL PASSO A PASSO DO DASHBOARD
+       ==================================================================== -->
+  <div id="modal-manual" class="modal-overlay">
+    <div class="modal-dialog modal-dialog-manual">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-book-open" style="color: #f59e0b; font-size: 18px;"></i>
+          <span>Manual do Usuário — Passo a Passo do Dashboard</span>
+        </div>
+        <button class="modal-close-btn" id="btn-close-modal-manual" title="Fechar Manual">&times;</button>
+      </div>
+
+      <!-- Barra de Filtros e Busca do Manual -->
+      <div class="manual-toolbar">
+        <div class="manual-filter-pills" id="manual-filter-pills">
+          <button type="button" class="manual-pill active" data-category="all">
+            <i class="fa-solid fa-border-all"></i> Tudo
+          </button>
+          <button type="button" class="manual-pill" data-category="header">
+            <i class="fa-solid fa-magnifying-glass"></i> Cabeçalho & Busca
+          </button>
+          <button type="button" class="manual-pill" data-category="layers">
+            <i class="fa-solid fa-layer-group"></i> Camadas & Fundos
+          </button>
+          <button type="button" class="manual-pill" data-category="balneabilidade">
+            <i class="fa-solid fa-flag"></i> Análise & Praias
+          </button>
+          <button type="button" class="manual-pill" data-category="clima">
+            <i class="fa-solid fa-cloud-sun-rain"></i> Clima & Marés
+          </button>
+          <button type="button" class="manual-pill" data-category="mapa">
+            <i class="fa-solid fa-ruler-combined"></i> Mapa, Medição & Tabela
+          </button>
+        </div>
+        <div class="manual-search-box">
+          <i class="fa-solid fa-filter"></i>
+          <input type="text" id="manual-search-input" placeholder="Filtrar no manual (ex: maré, medir, CSV, tubarão...)" autocomplete="off">
+        </div>
+      </div>
+
+      <!-- Conteúdo Rolável com Passo a Passo Completo -->
+      <div class="modal-body manual-body" id="manual-body-content">
+
+        <!-- SEÇÃO 1: CABEÇALHO SUPERIOR E BUSCA -->
+        <div class="manual-section-card" data-category="header">
+          <div class="manual-section-header">
+            <span class="manual-step-badge">1</span>
+            <div>
+              <h3>Cabeçalho Superior & Busca Rápida</h3>
+              <p>Acesso direto às funções principais no topo da tela.</p>
+            </div>
+          </div>
+          <ol class="manual-step-list">
+            <li>
+              <strong>Buscar Município, Código IBGE ou Região:</strong> Clique na barra de pesquisa central, digite o nome do município (ex.: <em>Recife</em>, <em>Caruaru</em>), código IBGE ou região e clique em um item da lista para centralizar o mapa e abrir a ficha técnica. Use o botão <code>×</code> para limpar.
+            </li>
+            <li>
+              <strong>Manual:</strong> Clique nesta caixinha a qualquer momento para consultar o passo a passo completo do sistema.
+            </li>
+            <li>
+              <strong>Balneabilidade Recife (e selo Praia Segura PE):</strong> Ativa automaticamente a camada de praias monitoradas e enquadra o mapa na orla do Pina e Boa Viagem.
+            </li>
+            <li>
+              <strong>Clima e Marés:</strong> Abre o painel completo em tempo real com previsão meteorológica (Open-Meteo) e Tábua de Marés oficial (DHN / Marinha do Brasil).
+            </li>
+            <li>
+              <strong>Tabela:</strong> Abre ou recolhe a gaveta inferior com a Tabela de Atributos dos 185 municípios de Pernambuco.
+            </li>
+            <li>
+              <strong>Exportar:</strong> Gera uma captura da tela atual do mapa e permite baixar a imagem em formato <code>.PNG</code>.
+            </li>
+            <li>
+              <strong>Tema & Sobre:</strong> O botão <b>Tema</b> alterna entre o modo escuro e o modo claro; o botão <b>Sobre</b> exibe as fontes e camadas cartográficas carregadas.
+            </li>
+          </ol>
+        </div>
+
+        <!-- SEÇÃO 2: ABA CAMADAS -->
+        <div class="manual-section-card" data-category="layers">
+          <div class="manual-section-header">
+            <span class="manual-step-badge">2</span>
+            <div>
+              <h3>Painel Lateral — Aba "Camadas"</h3>
+              <p>Controle o que aparece no mapa, transparência, estilos e arquivos próprios.</p>
+            </div>
+          </div>
+          <ol class="manual-step-list">
+            <li>
+              <strong>Ligar ou Desligar Camadas:</strong> Marque ou desmarque a caixa de seleção ao lado de cada camada (<em>Municípios de PE</em>, <em>Recife</em>, <em>Bairros do Recife</em>, <em>Boa Viagem</em>, <em>Pina</em>, <em>Clima e Marés (PE)</em>, <em>Balneabilidade Praias (Recife)</em> e <em>Risco de Tubarões (CEMIT)</em>).
+            </li>
+            <li>
+              <strong>Ajustar Opacidade e Dar Zoom:</strong> Arraste a barra de <b>Opacidade (0%–100%)</b> para deixar a camada mais transparente e clique no ícone de mira/expandir à direita do nome para aproximar o mapa naquela camada.
+            </li>
+            <li>
+              <strong>Estilo Temático (Municípios de PE):</strong> No seletor <em>Estilo Temático</em>, alterne entre <b>Padrão</b>, <b>Região Intermediária (IBGE)</b>, <b>Coroplético por Área (km²)</b> ou <b>Apenas Limites</b>. A <em>Legenda Dinâmica</em> abaixo atualiza automaticamente.
+            </li>
+            <li>
+              <strong>Atalhos nas Camadas Costeiras:</strong> Na camada <em>Balneabilidade Praias</em>, clique em qualquer ponto (<b>Praia do Pina</b>, <b>Boa Viagem - Posto 8</b> ou <b>Posto 15</b>) ou na legenda de classificação para focar no local. Na camada <em>Risco de Tubarões (CEMIT)</em>, clique em uma zona para visualizar a faixa costeira delimitada.
+            </li>
+            <li>
+              <strong>Carregar GeoJSON Próprio:</strong> Arraste e solte qualquer arquivo <code>.geojson</code> do seu computador diretamente sobre o mapa para adicioná-lo na hora.
+            </li>
+          </ol>
+        </div>
+
+        <!-- SEÇÃO 3: ABA FUNDOS -->
+        <div class="manual-section-card" data-category="layers">
+          <div class="manual-section-header">
+            <span class="manual-step-badge">3</span>
+            <div>
+              <h3>Painel Lateral — Aba "Fundos" (Mapas Base)</h3>
+              <p>Altere o mapa de fundo conforme a sua necessidade visual.</p>
+            </div>
+          </div>
+          <ol class="manual-step-list">
+            <li>
+              <strong>Acesse a Aba "Fundos":</strong> Clique na segunda aba do menu lateral esquerdo (ícone de mapa).
+            </li>
+            <li>
+              <strong>Escolha o Mapa Base:</strong> Clique em qualquer um dos 5 cartões disponíveis — <b>OpenStreetMap (Ruas)</b>, <b>Satélite (Alta Res.)</b>, <b>CartoDB Claro (Positron)</b>, <b>CartoDB Escuro</b> ou <b>Topografia & Relevo</b> — para atualizar o fundo do mapa imediatamente.
+            </li>
+          </ol>
+        </div>
+
+        <!-- SEÇÃO 4: ABA ANÁLISE (BALNEABILIDADE) -->
+        <div class="manual-section-card" data-category="balneabilidade">
+          <div class="manual-section-header">
+            <span class="manual-step-badge">4</span>
+            <div>
+              <h3>Painel Lateral — Aba "Análise" (Balneabilidade & Ações)</h3>
+              <p>Acompanhe boletins semanais, histórico anual, rotas, recomendações e denúncias.</p>
+            </div>
+          </div>
+          <ol class="manual-step-list">
+            <li>
+              <strong>Expandir ou Ocultar Barra Lateral:</strong> Clique no botão <b>⤢</b> no canto superior direito da barra de sub-abas para alargar a área de análise. Para recolher ou reabrir toda a barra lateral, clique no botão <b>≡</b> flutuante no canto superior esquerdo do mapa.
+            </li>
+            <li>
+              <strong>Resumo RECIFE:</strong> O cartão inicial exibe os <b>3 Pontos Monitorados</b>, o gráfico de pizza (<em>Imprópria</em> vs. <em>Própria</em>) e a data da última atualização. Clique no botão <b>RECIFE</b> para centralizar as praias no mapa.
+            </li>
+            <li>
+              <strong>STATUS ATUAL:</strong> Veja a condição atual de cada ponto (<b>REC-80 Praia do Pina</b>, <b>REC-50 Posto 8</b> e <b>REC-10 Posto 15</b>) e clique em <b>Ver no Mapa</b> para aproximar o ponto.
+            </li>
+            <li>
+              <strong>STATUS MENSAL:</strong> Consulte a tabela das últimas 5 semanas com bandeiras verdes (<em>Própria</em>) e vermelhas (<em>Imprópria</em>). Clique em qualquer linha para focar na praia no mapa.
+            </li>
+            <li>
+              <strong>STATUS ANUAL:</strong> Selecione o ano (<b>2021 a 2026</b>) para visualizar a matriz semanal completa (azul = Própria, vermelho = Imprópria). Passe o mouse sobre as células para ver detalhes e confira os totais anuais abaixo.
+            </li>
+            <li>
+              <strong>RECOMENDAÇÕES:</strong> Alterne entre as abas <b>CPRH</b> (orientações sobre balneabilidade e chuvas nas últimas 24h) e <b>CEMIT</b> (prevenção a incidentes com tubarões). Use <b>Avançar / Voltar</b> ou clique em <b>Ver Delimitação no Mapa</b> para destacar as zonas de risco.
+            </li>
+            <li>
+              <strong>RANKING PRAIAS:</strong> Escolha o ano (2021–2026) para comparar o percentual de semanas próprias de cada ponto; clique em uma barra para focar no ponto correspondente.
+            </li>
+            <li>
+              <strong>IR AO LOCAL:</strong> Selecione um ponto (<em>REC-10</em>, <em>REC-50</em> ou <em>REC-80</em>) e clique em <b>Gerar Roteiro e Ir ao Local</b> para ver distância, tempo estimado, opções de via e abrir a rota no <b>Google Maps</b>.
+            </li>
+            <li>
+              <strong>REPORTAR POLUIÇÃO:</strong> Preencha os dados opcionais de contato, informe assunto e descrição da ocorrência, anexe fotos ou vídeos (JPG, PNG, MP4 até 50 MB) clicando ou arrastando arquivos e clique em <b>ENVIAR DENÚNCIA</b> para gerar seu número de protocolo.
+            </li>
+          </ol>
+        </div>
+
+        <!-- SEÇÃO 5: PAINEL DE CLIMA E MARÉS -->
+        <div class="manual-section-card" data-category="clima">
+          <div class="manual-section-header">
+            <span class="manual-step-badge">5</span>
+            <div>
+              <h3>Painel Completo de Clima & Tábua de Marés</h3>
+              <p>Monitoramento meteorológico e maregráfico de Pernambuco em tempo real.</p>
+            </div>
+          </div>
+          <ol class="manual-step-list">
+            <li>
+              <strong>Abrir o Painel:</strong> Clique em <b>Clima e Marés</b> no cabeçalho superior ou no botão <em>Abrir Painel Completo de Clima & Marés</em> dentro da aba Camadas.
+            </li>
+            <li>
+              <strong>Selecionar Cidade (Clima):</strong> No menu <em>Cidade (Clima)</em>, escolha entre 8 localidades de Pernambuco (<em>Recife</em>, <em>Olinda</em>, <em>Jaboatão</em>, <em>Caruaru</em>, <em>Petrolina</em>, <em>Garanhuns</em>, <em>Serra Talhada</em> ou <em>Fernando de Noronha</em>) para ver temperatura, sensação térmica, umidade, vento, chance de chuva e previsão de 7 dias.
+            </li>
+            <li>
+              <strong>Selecionar Estação Maregráfica (Maré):</strong> Clique entre <b>Porto do Recife</b>, <b>Porto de Suape</b> ou <b>F. de Noronha</b> para conferir altura atual da maré, tendência (enchendo/vazando), fase da lua, curva senoidal de 24 horas e tabela de picos do dia.
+            </li>
+            <li>
+              <strong>Atualizar ou Localizar no Mapa:</strong> Use <b>Atualizar Agora</b> para buscar os dados mais recentes ou <b>Ver no Mapa</b> para fechar o painel e focar a estação no mapa.
+            </li>
+          </ol>
+        </div>
+
+        <!-- SEÇÃO 6: MAPA, MEDIÇÃO E TABELA -->
+        <div class="manual-section-card" data-category="mapa">
+          <div class="manual-section-header">
+            <span class="manual-step-badge">6</span>
+            <div>
+              <h3>Mapa Interativo, Ferramentas de Medição & Tabela</h3>
+              <p>Inspeção espacial, medições geodésicas e exportação de dados.</p>
+            </div>
+          </div>
+          <ol class="manual-step-list">
+            <li>
+              <strong>Explorar o Mapa & Ficha do Município:</strong> Arraste o mapa para navegar e use a roda do mouse (ou <code>+</code> / <code>-</code>) para dar zoom. Clique sobre qualquer município para abrir a <b>Ficha Flutuante</b> com Código IBGE, regiões, área em km² e botões de <b>Zoom</b>, <b>Copiar</b> e <b>Google Maps</b>.
+            </li>
+            <li>
+              <strong>Card "Pontos Monitorados" & Banner AO VIVO:</strong> No canto inferior direito do mapa, clique diretamente no nome de uma praia para aproximar o mapa até ela. No rodapé inferior, acompanhe coordenadas (SIRGAS 2000 / WGS84), nível de zoom e status de conexão.
+            </li>
+            <li>
+              <strong>Barra Flutuante Direita:</strong> Use os botões verticais para: <b>Visão Geral (Casa)</b> voltar a todo o estado de PE; <b>Minha Localização (Mira)</b> ativar o GPS; <b>Medir Distância (Régua)</b>; <b>Medir Área (Polígono)</b>; <b>Tela Cheia</b>; e <b>Imprimir Mapa</b>.
+            </li>
+            <li>
+              <strong>Como Medir Distância ou Área (Aba "Medição" ou Barra Direita):</strong> Escolha <b>Medir Distância</b> ou <b>Medir Área</b>, clique no mapa para marcar os pontos do trajeto ou polígono e dê <b>clique duplo</b> para finalizar. Para apagar, clique em <b>Limpar Medições do Mapa</b> ou no <code>×</code> do banner superior.
+            </li>
+            <li>
+              <strong>Tabela de Atributos & Exportação:</strong> Clique em <b>Tabela</b> no cabeçalho, digite no campo <em>Filtrar tabela...</em> ou clique nas colunas para ordenar. Clique em uma linha para dar zoom no município ou use os botões <b>CSV</b> e <b>GeoJSON</b> para baixar os dados.
+            </li>
+          </ol>
+        </div>
+
+        <div id="manual-empty-state" class="manual-empty-state" style="display: none;">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <span>Nenhum tópico encontrado para o termo digitado. Tente outra palavra ou selecione <b>Tudo</b>.</span>
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between; align-items: center;">
+        <span style="font-size: 11.5px; color: var(--text-muted);">
+          <i class="fa-regular fa-lightbulb" style="color: #f59e0b;"></i> Dica: pressione <kbd class="manual-kbd">Esc</kbd> a qualquer momento para fechar janelas abertas.
+        </span>
+        <button class="btn-header modal-close-trigger" style="background: var(--accent); color: white; border-color: var(--accent); padding: 7px 18px;">
+          Entendido / Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       SCRIPTS: DADOS LOCAIS + BIBLIOTECAS (100% OFFLINE + ONLINE)
+       ==================================================================== -->
+  <!-- Dados Pré-carregados (Garante funcionamento imediato sem travas de CORS) -->
+  <script src="data/pe_municipios.js"></script>
+  <script src="data/recife.js"></script>
+  <script src="data/bairros_recife.js"></script>
+  <script src="data/boa_viagem.js"></script>
+  <script src="data/pina.js"></script>
+  <script src="data/pontos_balneabilidade.js"></script>
+  <script src="data/areas_risco_tubarao.js"></script>
+  <script src="data/balneabilidade_historico.js"></script>
+  <script src="data/clima_recife.js"></script>
+  <script src="data/tabua_mares.js"></script>
+
+  <!-- Tooltip Flutuante da Matriz de Balneabilidade -->
+  <div id="bal-matrix-tooltip"></div>
+
+  <!-- Bibliotecas GIS e Gráficas Locais -->
+  <script src="lib/leaflet.js"></script>
+  <script src="lib/turf.min.js"></script>
+  <script src="lib/chart.min.js"></script>
+  <script src="lib/html2canvas.min.js"></script>
+
+  <!-- Lógica Principal do Geoportal -->
+  <script src="js/geoportal.js"></script>
+
+  <!-- Fallback de atalho para medição rápida na barra lateral -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const btnMeasureDist = document.getElementById('btn-measure-dist');
+      const btnMeasureArea = document.getElementById('btn-measure-area');
+      const btnMeasureClear = document.getElementById('btn-measure-clear');
+
+      if (btnMeasureDist) {
+        btnMeasureDist.addEventListener('click', () => {
+          if (window.Geoportal) window.Geoportal.startMeasurement('distance');
+        });
+      }
+      if (btnMeasureArea) {
+        btnMeasureArea.addEventListener('click', () => {
+          if (window.Geoportal) window.Geoportal.startMeasurement('area');
+        });
+      }
+      if (btnMeasureClear) {
+        btnMeasureClear.addEventListener('click', () => {
+          if (window.Geoportal) window.Geoportal.clearMeasurement();
+        });
+      }
+    });
+  </script>
+
+</body>
+</html>
